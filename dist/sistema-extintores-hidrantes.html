@@ -174,7 +174,7 @@ td.nowrap{white-space:nowrap}
 .nc-fotos{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .nc-th{position:relative;display:inline-block}.nc-th img{width:64px;height:64px;object-fit:cover;border-radius:8px;border:1px solid var(--border);cursor:zoom-in;display:block;background:var(--border)}
 .nc-rm{position:absolute;top:-6px;right:-6px;width:22px;height:22px;border-radius:50%;border:0;background:var(--crit);color:#fff;font-size:12px;cursor:pointer;line-height:22px;padding:0}
-.nc-add{cursor:pointer}.ck.rg-falta{background:color-mix(in srgb,var(--crit) 12%,transparent);box-shadow:inset 3px 0 0 var(--crit);padding-left:8px;border-radius:4px}.rg-aviso{font-size:13px;font-weight:600;color:var(--accent);margin:0 0 6px}.rg-aviso[hidden]{display:none}.hist-ncdet{margin-top:6px;display:flex;flex-direction:column;gap:6px;font-size:13px}.hist-ncdet .nc-th img{width:56px;height:56px}
+.nc-add{cursor:pointer}.geo-box{display:flex;align-items:center;gap:12px;padding:10px 12px;border:1px solid var(--border);border-radius:10px;margin-top:12px;font-size:14px}.geo-ic{font-size:20px}.iv-mapa{height:440px;border-radius:10px;overflow:hidden;border:1px solid var(--border);background:var(--border)}@media (max-width:700px){.iv-mapa{height:340px}}.ck.rg-falta{background:color-mix(in srgb,var(--crit) 12%,transparent);box-shadow:inset 3px 0 0 var(--crit);padding-left:8px;border-radius:4px}.rg-aviso{font-size:13px;font-weight:600;color:var(--accent);margin:0 0 6px}.rg-aviso[hidden]{display:none}.hist-ncdet{margin-top:6px;display:flex;flex-direction:column;gap:6px;font-size:13px}.hist-ncdet .nc-th img{width:56px;height:56px}
 .seg{display:inline-flex;border:1px solid var(--border);border-radius:7px;overflow:hidden;flex-shrink:0}
 .seg button{border:0;background:var(--card);padding:5px 9px;font-size:12px;font-weight:500;cursor:pointer;color:var(--muted);min-width:34px}
 .seg button+button{border-left:1px solid var(--border)}
@@ -684,6 +684,11 @@ tr.ac-row-nc td:first-child{box-shadow:inset 3px 0 0 var(--crit)}
         <div class="panel bi-card"><h2 class="bi-h">Por tipo</h2><p class="bi-note">Quantidade de cada tipo e a situação (toque para filtrar).</p><div id="iv-tipos" class="iv-bars"></div></div>
         <div class="panel bi-card"><h2 class="bi-h">Vencimentos por mês</h2><p class="bi-note">Recarga, teste e mangueiras que vencem em cada mês (próximos 12 meses; vencidos em vermelho).</p><div class="bi-chart" id="iv-ch-mes"></div></div>
       </div>
+      <div class="panel bi-card" id="iv-mapa-p">
+        <div class="section-title"><h2 class="bi-h">Mapa dos equipamentos</h2><nav class="subtabs bp-grupos" id="iv-mapa-cam" style="margin:0"><button type="button" data-c="sat" class="ativo">Satélite</button><button type="button" data-c="mapa">Mapa</button></nav></div>
+        <p class="bi-note" id="iv-mapa-nota">Posições registradas pelo GPS na inspeção (botão "Registrar posição"). Segue os filtros acima; a cor é a situação.</p>
+        <div id="iv-mapa" class="iv-mapa"></div>
+      </div>
       <div class="panel bi-card" id="iv-mov">
         <div class="section-title"><h2 class="bi-h">Entradas e saídas do controle</h2><div class="cr-acoes"><select id="iv-mov-per" aria-label="Período" style="width:auto"></select><button class="btn small" type="button" id="iv-mov-csv">Copiar CSV</button></div></div>
         <nav class="subtabs bp-grupos" id="iv-mov-tab"></nav>
@@ -1007,6 +1012,8 @@ const S = {
     if (this.modo === 'local') { cb(lsGet('insp_' + t + '_v2', {})[k] || []); return () => {}; }
     return this.db.doc(`insp_${t}/${k}`).onSnapshot(s => cb(s.exists ? (s.data().registros || []) : []), e => { console.warn(e); cb([]); });
   },
+  ouvirGeo(cb) { if (this.modo === 'local') { this._localGeo = cb; return cb(lsGet('geo_v1', {})); } this.db.collection('geo').onSnapshot(sn => { const o = {}; sn.docs.forEach(d => o[d.id] = d.data()); cb(o); }, e => console.warn(e)); },
+  async salvarGeo(id, d) { if (this.modo === 'local') { const o = lsGet('geo_v1', {}); o[id] = d; lsSet('geo_v1', o); this._localGeo && this._localGeo(o); return; } await this.db.doc('geo/' + id).set(d); },
   ouvirRegras(cb) { if (this.modo === 'local') { this._localRegras = cb; return cb(lsGet('regras_v1', {})); } this.db.doc('config/inspecao').onSnapshot(d => cb(d.exists ? d.data() : {}), e => console.warn(e)); },
   async salvarRegras(d) { if (this.modo === 'local') { lsSet('regras_v1', d); this._localRegras && this._localRegras(d); return; } await this.db.doc('config/inspecao').set(d); },
   async salvarFoto(id, d) { if (this.modo === 'local') { try { localStorage.setItem('exh-foto-' + id, JSON.stringify(d)); } catch (e) { throw new Error('Sem espaço para a foto neste aparelho.'); } return; } await this.db.doc('fotos/' + id).set(d); },
@@ -1451,6 +1458,29 @@ const ITENS_MANG = ['Armazenamento correto', 'Integridade', 'Aduchamento'];
 const CNC = ['C', 'NC', 'NA', 'NV'];
 let modoInsp = 'ext', selecionado = null, resp = {}, histAtual = [], pararHist = () => {};
 let NCDET = {};
+let GEO = {}; // posição (GPS) de cada equipamento: { 'e_<n>' | 'h_<chave>': { lat, lng, acc, em, por } }
+const linkMapa = g => `https://www.google.com/maps?q=${g.lat},${g.lng}`;
+function pegarPosicao(ms = 15000) {
+  return new Promise((ok, er) => {
+    if (!navigator.geolocation) return er(new Error('Este aparelho não informa a localização.'));
+    navigator.geolocation.getCurrentPosition(p => ok({ lat: +p.coords.latitude.toFixed(6), lng: +p.coords.longitude.toFixed(6), acc: Math.round(p.coords.accuracy || 0) }),
+      e => er(new Error(e.code === 1 ? 'Permissão de localização negada. Libere a localização para este site no navegador.' : e.code === 3 ? 'O GPS demorou para responder. Tente de novo em área aberta.' : 'Não foi possível obter a localização.')),
+      { enableHighAccuracy: true, timeout: ms, maximumAge: 0 });
+  });
+}
+function geoHtml(t, it) {
+  const g = GEO[chaveMesItem(t, it)];
+  return `<div id="geo-box" class="geo-box"><span class="geo-ic" aria-hidden="true">📍</span><div style="flex:1;min-width:0">${g ? `<strong>Posição registrada</strong> <span class="muted">· precisão ±${nBR(g.acc || 0)} m · ${fmt(String(g.em).slice(0, 10))}${g.por ? ' · ' + esc(g.por) : ''}</span><div><a href="${linkMapa(g)}" target="_blank" rel="noopener">Abrir no mapa</a> <span class="muted num" style="font-size:12px">${g.lat}, ${g.lng}</span></div>` : '<strong>Sem posição registrada</strong><div class="muted" style="font-size:13px">Fique ao lado do equipamento e toque em "Registrar posição".</div>'}</div>${pode.inspecionar() ? `<button class="btn small" type="button" id="geo-reg">${g ? 'Atualizar posição' : 'Registrar posição'}</button>` : ''}</div>`;
+}
+function ligarGeo() {
+  const b = $('#geo-reg'); if (!b || !selecionado) return;
+  const t = modoInsp, it = selecionado;
+  b.onclick = async () => {
+    b.disabled = true; b.textContent = 'Buscando GPS…';
+    try { const g = await pegarPosicao(); await S.salvarGeo(chaveMesItem(t, it), { ...g, em: new Date().toISOString(), por: EU.nome, item: t === 'ext' ? it.tag : 'TAG ' + it.tag }); toast(`Posição registrada (precisão ±${nBR(g.acc)} m).`); }
+    catch (e) { toast(e.message || 'Não foi possível obter a localização.'); b.disabled = false; b.textContent = 'Registrar posição'; }
+  };
+}
 let REGRAS = {}; // { todas: perguntas obrigatórias, ncObs: NC exige comentário, ncFoto: NC exige foto }
 function avisoRegras() {
   const t = [REGRAS.todas && 'todas as perguntas são obrigatórias', REGRAS.ncObs && 'NC exige comentário', 'NC exige foto'].filter(Boolean);
@@ -1562,7 +1592,8 @@ function ncDetHtml(k) {
   return `<div class="nc-det" data-nc="${esc(k)}" ${resp[k] === 'NC' ? '' : 'hidden'}>
     <textarea class="nc-obs" rows="2" placeholder="Comentário da não conformidade (o que foi encontrado, ação tomada)" aria-label="Comentário: ${esc(k.replace(/^[^:]+:/, ''))}">${esc(d.obs || '')}</textarea>
     <div class="nc-fotos">${(d.fotos || []).map((f, i) => `<span class="nc-th"><img src="${f.data}" alt="Foto ${i + 1}"><button type="button" class="nc-rm" data-i="${i}" aria-label="Remover foto">✕</button></span>`).join('')}
-      <label class="btn small nc-add">📷 Foto<input type="file" accept="image/*" capture="environment" multiple hidden></label></div></div>`;
+      <label class="btn small nc-add" title="Tirar foto agora">📷 Câmera<input type="file" accept="image/*" capture="environment" hidden></label>
+      <label class="btn small nc-add" title="Escolher do álbum / galeria do aparelho">🖼 Galeria<input type="file" accept="image/*" multiple hidden></label></div></div>`;
 }
 async function comprimirFoto(file, max = 1280, q = 0.62) {
   const url = URL.createObjectURL(file);
@@ -1579,13 +1610,13 @@ function ligarNcDet(root) {
   root.querySelectorAll('.nc-det').forEach(box => {
     const k = box.dataset.nc;
     box.querySelector('.nc-obs').oninput = e => { (NCDET[k] = NCDET[k] || { fotos: [] }).obs = e.target.value; };
-    box.querySelector('input[type=file]').onchange = async e => {
+    box.querySelectorAll('input[type=file]').forEach(inp => inp.onchange = async e => {
       const fs = [...e.target.files]; e.target.value = '';
       const d = NCDET[k] = NCDET[k] || { fotos: [] }; d.fotos = d.fotos || [];
       for (const f of fs.slice(0, 4 - d.fotos.length)) { try { d.fotos.push({ data: await comprimirFoto(f) }); } catch (er) { toast('Não foi possível ler a foto.'); } }
       if (fs.length > 4) toast('Até 4 fotos por item.');
       redesenhar();
-    };
+    });
     box.querySelectorAll('.nc-rm').forEach(b => b.onclick = () => { NCDET[k].fotos.splice(+b.dataset.i, 1); redesenhar(); });
     box.querySelectorAll('.nc-th img').forEach((im, i) => im.onclick = () => verFoto(im.src));
     function redesenhar() { const t = document.createElement('div'); t.innerHTML = ncDetHtml(k); const novo = t.firstElementChild; box.replaceWith(novo); ligarNcDet(novo.parentElement); }
@@ -1610,7 +1641,7 @@ function renderForm() {
     return;
   }
   modoInsp === 'ext' ? formExt(el, selecionado) : formHid(el, selecionado);
-  ligarSeg(el); renderHist($('#hist-box'));
+  ligarSeg(el); ligarGeo(); renderHist($('#hist-box'));
 }
 const legenda0 = `<div class="legend">C = Conforme · NC = Não conforme · NA = Não se aplica · NV = Não visível · toque de novo para desmarcar</div>`;
 const blocoFinal = (pref) => `
@@ -1656,6 +1687,8 @@ async function salvarInspecao(btn, aviso, montarReg, posSalvar) {
     try { const o = await S.marcarMes(ymAtual(), chaveMesItem(modoInsp, selecionado), isoDe(hoje())); if (o) BI.mes = o; } catch (e) { console.warn(e); }
     await posSalvar(reg, r);
     if (S.modo === 'local') histAtual = lsGet('insp_' + modoInsp + '_v2', {})[chaveItem(selecionado)] || [];
+    const itGeo = selecionado, tGeo = modoInsp, kGeo = chaveMesItem(tGeo, itGeo);
+    if (!GEO[kGeo]) (async () => { try { const st = await navigator.permissions?.query({ name: 'geolocation' }); if (st?.state !== 'granted') return; const g = await pegarPosicao(10000); await S.salvarGeo(kGeo, { ...g, em: new Date().toISOString(), por: EU.nome, item: tGeo === 'ext' ? itGeo.tag : 'TAG ' + itGeo.tag, auto: true }); } catch (e) {} })();
     resp = {}; NCDET = {}; toast('Inspeção salva.'); renderForm(); renderResultados();
   } catch (e) {
     btn.disabled = false;
@@ -1668,6 +1701,7 @@ function formExt(el, it) {
   el.innerHTML = `<div class="item-card">
     <div class="item-head"><div><div class="muted">Extintor${it._grupo ? ' · Grupo ' + esc(it._grupo) : ''}</div><h2 class="num">${esc(it.tag)} · ${esc(it.tipo)}</h2></div><div style="display:flex;gap:8px;align-items:center"><span title="${esc(tipEx(it))}">${badge(it._status)}</span></div></div>
     <dl class="facts" style="margin:0"><div><dt>Localização</dt><dd>${esc(it.localizacao)}</dd></div><div><dt>Local</dt><dd>${esc(it.local)}</dd></div><div><dt>Unidade</dt><dd>${esc(unidadeExt(it))}</dd></div><div><dt>Área da planilha</dt><dd>${esc(areaPlanilha(it) || '—')}</dd></div><div><dt>Nº Fabricação</dt><dd class="num">${esc(it.fab)}</dd></div><div><dt>Última recarga</dt><dd class="num">${fmtM(it.recarga)}</dd></div><div><dt>Último teste hidrostático</dt><dd class="num">${fmtM(it.teste)}</dd></div></dl>
+    ${geoHtml('ext', it)}
     <hr class="divider">
     <div class="check-group"><h3>Itens gerais <small>13 itens</small></h3>${legenda}${checklist('g:', ITENS_EXT)}</div>
     ${co2 ? `<div class="check-group"><h3>Itens específicos <small>extintores de CO2</small></h3>${checklist('co2:', ITENS_CO2)}
@@ -1699,6 +1733,7 @@ function formHid(el, it) {
   el.innerHTML = `<div class="item-card">
     <div class="item-head"><div><div class="muted">Hidrante${it._grupo ? ' · Grupo ' + esc(it._grupo) : ''} · ${esc(it.geral)}</div><h2>TAG ${esc(it.tag)} · ${esc(it.area)}</h2></div><div style="display:flex;gap:8px;align-items:center">${badge(it._status)}</div></div>
     <dl class="facts" style="margin:0"><div><dt>Local</dt><dd>${esc(it.local)}</dd></div><div><dt>Abrigos</dt><dd class="num">${esc(it.abrigos)}</dd></div><div><dt>Mangueiras</dt><dd class="num">${esc(it.qtdMang)}</dd></div><div><dt>Mangueira 1</dt><dd>${it.m1 ? badge(it.m1) : '—'}${it.fab1 ? '<div class="muted num" style="font-size:12px">Nº ' + esc(it.fab1) + '</div>' : ''}</dd></div>${dois ? `<div><dt>Mangueira 2</dt><dd>${it.m2 ? badge(it.m2) : '—'}${it.fab2 ? '<div class="muted num" style="font-size:12px">Nº ' + esc(it.fab2) + '</div>' : ''}</dd></div>` : ''}</dl>
+    ${geoHtml('hid', it)}
     <hr class="divider">${legenda}
     <div class="check-group"><h3>Hidrante <small>7 itens</small></h3>${checklist('h:', G_HID['Hidrante'])}</div>
     <div class="check-group"><h3>Abrigo <small>9 itens</small></h3>${checklist('a:', G_HID['Abrigo'])}</div>
@@ -3801,8 +3836,9 @@ function renderInv() {
   const cv = (iso, v) => iso ? `${fmtM(iso.split(' / ')[0])}${v ? '<div class="venc-sub ' + (statusData(dLocal(v)) === 'Vencido' ? 'v' : statusData(dLocal(v)) === 'Atenção' ? 'a' : '') + '">vence ' + fmt(v) + '</div>' : ''}` : '—';
   $('#iv-tb').innerHTML = mostra.length ? mostra.map(l => `<tr><td class="nowrap"><strong>${esc(l.item)}</strong>${l.fab ? '<div class="muted" style="font-size:12px">Nº ' + esc(l.fab) + '</div>' : ''}</td><td class="nowrap">${esc(l.tipo)}</td><td>${l.st === 'Retirado' ? chip('sem', 'Retirado') + (l.it._retMotivo ? '<div class="muted" style="font-size:12px">' + esc(l.it._retMotivo) + '</div>' : '') : badge(l.st)}</td><td class="num nowrap">${l.venc ? fmt(l.venc) + '<div class="muted" style="font-size:12px">' + esc(l.motivo) + (l.dias != null ? ' · ' + (l.dias < 0 ? 'há ' + nBR(-l.dias) + 'd' : 'em ' + nBR(l.dias) + 'd') : '') + '</div>' : '—'}</td><td class="num nowrap">${l.t === 'ext' ? cv(l.rec, l.recV) : '—'}</td><td class="num nowrap">${l.t === 'ext' ? cv(l.tst, l.tstV) : (l.tst ? esc(l.tst.split(' / ').map(fmtM).join(' / ')) : '—')}</td><td class="nowrap">${l.men.ultima ? fmt(l.men.ultima) + '<div class="venc-sub ' + (l.men.st === 'Vencida' ? 'v' : l.men.st === 'Vence em breve' ? 'a' : '') + '">' + esc(l.men.st) + '</div>' : chip('sem', 'sem registro')}</td><td>${esc(l.geral)}</td><td>${esc(l.area)}</td><td class="nowrap">${esc(l.areaPl || '—')}</td><td class="nowrap">${esc(l.loc)}</td><td><button type="button" class="ac-lk" data-local="${esc(l.local)}">${esc(l.local)}</button>${l.t === 'ext' && l.onde ? '<div class="muted" style="font-size:12px">' + esc(l.onde) + '</div>' : ''}</td><td>${esc(l.grupo)}</td></tr>`).join('') : '<tr><td colspan="13"><div class="bi-empty">Nenhum equipamento com esses filtros.</div></td></tr>';
   $('#iv-cont').textContent = lista.length > mostra.length ? `Mostrando os ${nBR(mostra.length)} mais urgentes de ${nBR(lista.length)}. Use os filtros ou copie o CSV para ver todos.` : `${nBR(lista.length)} equipamento(s).`;
-  IV.lista = lista;
+  IV.lista = lista; IV.U = U;
   desenharIvMes(U);
+  renderMapaInv();
   renderMovInv();
 }
 function desenharIvMes(U) {
@@ -3857,14 +3893,42 @@ function renderMovInv() {
   });
   IVM.lista = L;
 }
+const MAPA = { m: null, camada: null, pts: null, cam: 'sat', carregando: null };
+function carregarLeaflet() {
+  if (window.L) return Promise.resolve();
+  if (MAPA.carregando) return MAPA.carregando;
+  return MAPA.carregando = new Promise((ok, err) => {
+    const c = document.createElement('link'); c.rel = 'stylesheet'; c.href = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css'; document.head.appendChild(c);
+    const s = document.createElement('script'); s.src = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js'; s.onload = ok; s.onerror = () => { MAPA.carregando = null; err(new Error('mapa')); }; document.head.appendChild(s);
+  });
+}
+async function renderMapaInv() {
+  const el = $('#iv-mapa'); if (!el || $('#area-invent').hidden) return;
+  const U = (IV.U || []).filter(l => l.st !== 'Retirado'), com = U.map(l => ({ l, g: GEO[l.t === 'ext' ? 'e_' + l.it.n : 'h_' + l.it._key] })).filter(x => x.g);
+  $('#iv-mapa-nota').innerHTML = `<b>${nBR(com.length)}</b> de ${nBR(U.length)} equipamentos do filtro com posição registrada. Registre a posição no cartão do item, em Nova inspeção ("📍 Registrar posição"). A cor é a situação; toque num ponto para ver o item.`;
+  try { await carregarLeaflet(); } catch (e) { el.innerHTML = '<div class="bi-empty">Mapa indisponível sem conexão.</div>'; return; }
+  if (!MAPA.m) {
+    el.innerHTML = '';
+    MAPA.m = L.map(el, { scrollWheelZoom: false }).setView([-1.5546, -48.7569], 15);
+    MAPA.pts = L.layerGroup().addTo(MAPA.m);
+  }
+  const url = MAPA.cam === 'sat' ? 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}' : 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png';
+  if (!MAPA.camada || MAPA.camada._url !== url) { if (MAPA.camada) MAPA.m.removeLayer(MAPA.camada); MAPA.camada = L.tileLayer(url, { maxZoom: 20, maxNativeZoom: 19, attribution: MAPA.cam === 'sat' ? 'Imagens © Esri' : '© OpenStreetMap' }).addTo(MAPA.m); }
+  MAPA.pts.clearLayers();
+  const cor = { 'Vencido': '#e5484d', 'Atenção': '#f5a524', 'Regular': '#30a46c', 'Sem teste': '#8b8d98' };
+  com.forEach(({ l, g }) => L.circleMarker([g.lat, g.lng], { radius: 7, weight: 2, color: '#fff', fillColor: cor[l.st] || '#6e56cf', fillOpacity: .95 })
+    .bindPopup(`<b>${esc(l.item)}</b> · ${esc(l.tipo)}<br>${esc(l.local)}${l.onde && l.t === 'ext' ? ' · ' + esc(l.onde) : ''}<br>Situação: <b>${esc(l.st)}</b>${l.venc ? ' · vence ' + fmt(l.venc) : ''}<br><span style="color:#666">±${nBR(g.acc || 0)} m · ${fmt(String(g.em).slice(0, 10))}</span><br><a href="${linkMapa(g)}" target="_blank" rel="noopener">Abrir no Google Maps</a>`).addTo(MAPA.pts));
+  setTimeout(() => { MAPA.m.invalidateSize(); if (com.length) MAPA.m.fitBounds(L.latLngBounds(com.map(x => [x.g.lat, x.g.lng])).pad(0.2), { maxZoom: 18 }); }, 50);
+}
 async function abrirInv() { if (!window.d3 && !biD3Falhou) { try { await carregarD3(); } catch (e) { biD3Falhou = true; } } renderInv(); }
 $('#iv-st').querySelectorAll('button').forEach(b => b.onclick = () => { if (b.dataset.s === 'mov') { $('#iv-mov').scrollIntoView({ behavior: 'smooth', block: 'start' }); return; } IV.st = b.dataset.s; renderInv(); });
+$('#iv-mapa-cam').querySelectorAll('button').forEach(b => b.onclick = () => { MAPA.cam = b.dataset.c; $('#iv-mapa-cam').querySelectorAll('button').forEach(x => x.classList.toggle('ativo', x === b)); renderMapaInv(); });
 $('#iv-mov-per').addEventListener('change', () => { IVM.per = $('#iv-mov-per').value; renderMovInv(); });
 $('#iv-mov-csv').onclick = () => copiar([['Data', 'Item', 'Equipamento', 'Tipo', 'Local / localização', 'Grupo', IVM.aba === 'ent' ? 'Origem' : 'Motivo', 'Quem'], ...(IVM.lista || []).map(l => [fmt(l.data), l.item, l.t === 'ext' ? 'Extintor' : 'Hidrante', l.tipo, l.onde, l.grupo, l.motivo, l.quem])].map(x => x.map(csvCell).join(';')).join('\n'));
 $('#iv-onde').querySelectorAll('button').forEach(b => b.onclick = () => { IV.onde = b.dataset.o; renderInv(); });
 ['iv-q', 'iv-eq', 'iv-tipo', 'iv-grupo', 'iv-geral', 'iv-area', 'iv-loc', 'iv-local', 'iv-men', 'iv-mot'].forEach(id => $('#' + id).addEventListener('input', () => renderInv()));
 ['#iv-feed', '#iv-tb'].forEach(sel => $(sel).addEventListener('click', e => { const b = e.target.closest('.ac-lk'); if (!b) return; IV.localSel = b.dataset.local; IV.onde = 'local'; renderInv(); $('#area-invent').scrollIntoView({ behavior: 'smooth' }); }));
-$('#iv-csv').onclick = () => copiar([['Item', 'Equipamento', 'Tipo', 'Nº fabricação', 'Situação', 'Vence', 'Motivo', 'Dias', 'Última recarga', 'Último teste', 'Inspeção mensal', 'Geral', 'Área', 'Área da planilha', 'Locação', 'Local', 'Localização', 'Grupo'], ...(IV.lista || []).map(l => [l.item, l.t === 'ext' ? 'Extintor' : 'Hidrante', l.tipo, l.fab, l.st, fmt(l.venc), l.motivo, l.dias ?? '', l.rec ? fmtM(l.rec) : '', l.tst || '', l.men.ultima ? fmt(l.men.ultima) + ' (' + l.men.st + ')' : 'sem registro', l.geral, l.area, l.areaPl, l.loc, l.local, l.onde, l.grupo])].map(x => x.map(csvCell).join(';')).join('\n'));
+$('#iv-csv').onclick = () => copiar([['Item', 'Equipamento', 'Tipo', 'Nº fabricação', 'Situação', 'Vence', 'Motivo', 'Dias', 'Última recarga', 'Último teste', 'Inspeção mensal', 'Geral', 'Área', 'Área da planilha', 'Locação', 'Local', 'Localização', 'Grupo', 'Latitude', 'Longitude'], ...(IV.lista || []).map(l => [...(g => [l.item, l.t === 'ext' ? 'Extintor' : 'Hidrante', l.tipo, l.fab, l.st, fmt(l.venc), l.motivo, l.dias ?? '', l.rec ? fmtM(l.rec) : '', l.tst || '', l.men.ultima ? fmt(l.men.ultima) + ' (' + l.men.st + ')' : 'sem registro', l.geral, l.area, l.areaPl, l.loc, l.local, l.onde, l.grupo, g ? String(g.lat).replace('.', ',') : '', g ? String(g.lng).replace('.', ',') : ''])(GEO[l.t === 'ext' ? 'e_' + l.it.n : 'h_' + l.it._key])])].map(x => x.map(csvCell).join(';')).join('\n'));
 
 $('#ac-ant').onclick = () => { AC.ym = ymSoma(AC.ym || ymAtual(), -1); AC.dia = ''; renderAcomp(); };
 $('#ac-prox').onclick = () => { AC.ym = ymSoma(AC.ym || ymAtual(), 1); if (AC.ym > ymAtual()) AC.ym = ymAtual(); AC.dia = ''; renderAcomp(); };
@@ -3977,6 +4041,7 @@ $('#cr-nova').onclick = () => abrirTarefa(null);
 function iniciarCronograma() {
   S.ouvirTarefas(l => { CR.tarefas = l; renderCronograma(); });
   S.ouvirJustificativas(o => { JUST = o; renderCronograma(); });
+  S.ouvirGeo(o => { GEO = o || {}; if (selecionado && $('#geo-box')) $('#geo-box').outerHTML = geoHtml(modoInsp, selecionado), ligarGeo(); if (!$('#area-invent').hidden) renderMapaInv(); });
   S.ouvirRegras(o => { REGRAS = o || {}; if (selecionado && !$('#area-inspecao').hidden) { /* mantém o que já foi marcado */ const el = $('#insp-form .rg-aviso'); if (el) el.outerHTML = avisoRegras(); } });
 }
 
