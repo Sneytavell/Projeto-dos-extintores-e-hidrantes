@@ -517,7 +517,13 @@ tr.ac-row-nc td:first-child{box-shadow:inset 3px 0 0 var(--crit)}
         <div class="panel bi-card"><h2 class="bi-h">Onde foi realizado</h2><nav class="subtabs bp-grupos" id="ac-onde"><button type="button" data-o="local" class="ativo">Por local</button><button type="button" data-o="area">Por área</button><button type="button" data-o="areaPl">Por área da planilha</button></nav><p class="bi-note">Itens inspecionados no período / total de itens (barra = % concluído). Toque para filtrar.</p><div id="ac-areas" class="ac-bars"></div></div>
       </div>
       <div class="panel bi-card">
+        <div class="section-title"><h2 class="bi-h">Não conformidades</h2><span class="muted" id="ac-nc-cont" style="font-size:13px"></span></div>
+        <p class="bi-note">Cada item marcado como NC no período, com comentário e fotos. Toque num cartão para ver a inspeção completa.</p>
+        <div class="ac-ncgrid" id="ac-ncgrid"></div>
+      </div>
+      <div class="panel bi-card">
         <div class="section-title"><h2 class="bi-h">Inspeções registradas</h2><button class="btn small" type="button" id="ac-csv">Copiar CSV</button></div>
+        <p class="bi-note" style="margin-top:-4px">Toque numa linha para ver todos os itens respondidos (conformes e não conformes) e as fotos.</p>
         <div class="table-wrap bi-scroll" style="max-height:60vh;overflow:auto"><table><thead><tr><th>Data / hora</th><th>Item</th><th>Tipo</th><th>Inspetor</th><th>Geral</th><th>Área</th><th>Área da planilha</th><th>Locação</th><th>Local / localização</th><th>Grupo</th><th>Não conformidade</th></tr></thead><tbody id="ac-tb"></tbody></table></div>
         <div class="muted" id="ac-cont" style="font-size:13px"></div>
       </div>
@@ -3461,7 +3467,7 @@ function linhasAcomp() {
       const d = String(r.data || ''); if (d.slice(0, 7) !== ym) return;
       const ncs = Object.entries(r.respostas || {}).filter(([, v]) => v === 'NC').map(([k]) => k.replace(/^[a-z0-9]+:/i, '') + (r.ncDet?.[k]?.obs ? ' (' + r.ncDet[k].obs + ')' : '') + ((r.ncDet?.[k]?.fotos || []).length ? ' 📷' + r.ncDet[k].fotos.length : ''));
       const imp = !!r.importado || /T12:00:00$/.test(d);
-      linhas.push({ t, it, data: d.slice(0, 10), hora: imp ? '' : new Date(d).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }), ts: d, imp,
+      linhas.push({ t, it, reg: r, data: d.slice(0, 10), hora: imp ? '' : new Date(d).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }), ts: d, imp,
         item: t === 'ext' ? it.tag : 'TAG ' + it.tag, tipo: t === 'ext' ? (it.tipo || '') : (it.qtdMang || 0) + ' mangueira(s)', fab: t === 'ext' ? (it.fab || '') : [it.fab1, it.fab2].filter(Boolean).join(' / '),
         inspetor: (r.pessoa && PESSOAS[r.pessoa]?.nome) || r.inspetor || pessoaDaConta(r.por)?.nome || CR.nomes[r.por]?.name || 'Não informado',
         geral: it.geral || '', area: it.area || '', local: it.local || '', areaPl: t === 'ext' ? areaPlanilha(it) : '', loc: t === 'ext' ? (it.cod || it.local || '') : (it.local || ''), onde: t === 'ext' ? [it.local, it.localizacao].filter(Boolean).join(' · ') : (it.area || ''), grupo: it._grupo || '',
@@ -3513,7 +3519,7 @@ function renderAcomp() {
   const ult = L[0];
   $('#ac-take').innerHTML = L.length ? `<b>${nBR(L.length)} inspeções ${esc(perTxt)}</b>, por ${nBR(insp.length)} inspetor(es), cobrindo ${pct}% dos itens do filtro. Última: <b>${esc(ult.item)}</b> (${esc(ult.onde || ult.area)}) por ${esc(ult.inspetor)} em ${fmt(ult.data)}${ult.hora ? ' às ' + ult.hora : ''}.` : `<span class="muted">Nenhuma inspeção registrada ${esc(perTxt)} com esses filtros.</span>`;
   // feed
-  $('#ac-feed').innerHTML = L.slice(0, 12).map(l => `<div class="ac-ev${l.temNC ? ' nc' : ''}"><span class="ac-quando">${fmtC(l.data)}${l.hora ? '<small>' + l.hora + '</small>' : ''}</span><div><div><strong>${esc(l.item)}</strong> <span class="muted">· ${l.t === 'ext' ? 'Extintor' : 'Hidrante'} · ${esc(l.tipo)}</span></div><div class="muted" style="font-size:12px">${esc(l.inspetor)} · <button type="button" class="ac-lk" data-local="${esc(l.local)}" title="Ver só este local">${esc(l.local || l.area)}</button>${l.t === 'ext' && l.it.localizacao ? ' · ' + esc(l.it.localizacao) : ''}</div>${l.temNC ? `<div class="ac-nctx">NC: ${esc(l.nc)}</div>` : ''}</div></div>`).join('') || '<div class="bi-empty">Nada registrado ainda.</div>';
+  $('#ac-feed').innerHTML = L.slice(0, 12).map((l, i) => `<div class="ac-ev ac-row${l.temNC ? ' nc' : ''}" data-ac="${i}" tabindex="0" title="Ver a inspeção completa"><span class="ac-quando">${fmtC(l.data)}${l.hora ? '<small>' + l.hora + '</small>' : ''}</span><div><div><strong>${esc(l.item)}</strong> <span class="muted">· ${l.t === 'ext' ? 'Extintor' : 'Hidrante'} · ${esc(l.tipo)}</span></div><div class="muted" style="font-size:12px">${esc(l.inspetor)} · <button type="button" class="ac-lk" data-local="${esc(l.local)}" title="Ver só este local">${esc(l.local || l.area)}</button>${l.t === 'ext' && l.it.localizacao ? ' · ' + esc(l.it.localizacao) : ''}</div>${l.temNC ? `<div class="ac-nctx">NC: ${esc(l.nc)}</div>` : ''}</div></div>`).join('') || '<div class="bi-empty">Nada registrado ainda.</div>';
   // barras por pessoa e por área
   const barras = (el, rows, onClick) => { const mx = Math.max(1, ...rows.map(r => r.v)); el.innerHTML = rows.length ? rows.map(r => `<button type="button" class="ac-bar${r.on ? ' on' : ''}" data-k="${esc(r.k)}"><span class="nm">${esc(r.k)}</span><span class="tr"><span class="fl" style="width:${r.tot ? Math.min(100, r.v / r.tot * 100) : r.v / mx * 100}%"></span></span><span class="vl">${nBR(r.v)}${r.tot ? '<small> / ' + nBR(r.tot) + '</small>' : ''}</span></button>`).join('') : '<div class="bi-empty">Sem dados no período.</div>'; el.querySelectorAll('[data-k]').forEach(b => b.onclick = () => onClick(b.dataset.k)); };
   const cont = (arr, f) => { const o = {}; arr.forEach(x => { const k = f(x); if (k) o[k] = (o[k] || 0) + 1; }); return o; };
@@ -3530,9 +3536,15 @@ function renderAcomp() {
     renderAcomp(); });
   // tabela
   const mostra = L.slice(0, 500);
-  $('#ac-tb').innerHTML = mostra.length ? mostra.map(l => `<tr${l.temNC ? ' class="ac-row-nc"' : ''}><td class="num nowrap">${fmt(l.data)}${l.hora ? ' <span class="muted">' + l.hora + '</span>' : l.imp ? ' <span class="muted" title="Importada da planilha de campo">planilha</span>' : ''}</td><td class="nowrap"><strong>${esc(l.item)}</strong>${l.fab ? '<div class="muted" style="font-size:12px">Nº ' + esc(l.fab) + '</div>' : ''}</td><td class="nowrap">${esc(l.tipo)}</td><td>${esc(l.inspetor)}</td><td>${esc(l.geral)}</td><td>${esc(l.area)}</td><td class="nowrap">${esc(l.areaPl || '—')}</td><td class="nowrap">${esc(l.loc)}</td><td><button type="button" class="ac-lk" data-local="${esc(l.local)}" title="Ver só este local">${esc(l.local)}</button>${l.t === 'ext' && l.it.localizacao ? '<div class="muted" style="font-size:12px">' + esc(l.it.localizacao) + '</div>' : ''}</td><td>${esc(l.grupo)}</td><td>${l.temNC ? '<span class="tg tg-v">NC</span> ' + esc(l.nc) : '<span class="muted">—</span>'}</td></tr>`).join('') : '<tr><td colspan="11"><div class="bi-empty">Nenhuma inspeção com esses filtros.</div></td></tr>';
+  $('#ac-tb').innerHTML = mostra.length ? mostra.map((l, i) => `<tr class="ac-row${l.temNC ? ' ac-row-nc' : ''}" data-ac="${i}" tabindex="0" title="Ver a inspeção completa"><td class="num nowrap">${fmt(l.data)}${l.hora ? ' <span class="muted">' + l.hora + '</span>' : l.imp ? ' <span class="muted" title="Importada da planilha de campo">planilha</span>' : ''}</td><td class="nowrap"><strong>${esc(l.item)}</strong>${l.fab ? '<div class="muted" style="font-size:12px">Nº ' + esc(l.fab) + '</div>' : ''}</td><td class="nowrap">${esc(l.tipo)}</td><td>${esc(l.inspetor)}</td><td>${esc(l.geral)}</td><td>${esc(l.area)}</td><td class="nowrap">${esc(l.areaPl || '—')}</td><td class="nowrap">${esc(l.loc)}</td><td><button type="button" class="ac-lk" data-local="${esc(l.local)}" title="Ver só este local">${esc(l.local)}</button>${l.t === 'ext' && l.it.localizacao ? '<div class="muted" style="font-size:12px">' + esc(l.it.localizacao) + '</div>' : ''}</td><td>${esc(l.grupo)}</td><td>${l.temNC ? '<span class="tg tg-v">NC</span> ' + esc(l.nc) : '<span class="muted">—</span>'}</td></tr>`).join('') : '<tr><td colspan="11"><div class="bi-empty">Nenhuma inspeção com esses filtros.</div></td></tr>';
   $('#ac-cont').textContent = L.length > mostra.length ? `Mostrando as ${nBR(mostra.length)} mais recentes de ${nBR(L.length)}. Use os filtros ou copie o CSV para ver todas.` : `${nBR(L.length)} inspeção(ões).` + (AC.dia ? ' Filtrando o dia ' + fmt(AC.dia) + ' — toque na barra de novo para limpar.' : '');
-  AC.ultimas = L;
+  AC.ultimas = L; AC.mostra = mostra;
+  // não conformidades com fotos
+  const ncItens = []; L.forEach((l, i) => Object.entries(l.reg.respostas || {}).forEach(([k, v]) => { if (v === 'NC') ncItens.push({ l, i, k, d: l.reg.ncDet?.[k] || null }); }));
+  $('#ac-nc-cont').textContent = ncItens.length ? `${nBR(ncItens.length)} item(ns) NC em ${nBR(new Set(ncItens.map(x => x.i)).size)} inspeção(ões) · ${nBR(ncItens.filter(x => x.d?.fotos?.length).length)} com foto` : '';
+  const vis = ncItens.slice(0, 60);
+  $('#ac-ncgrid').innerHTML = vis.length ? vis.map(x => `<button type="button" class="ac-nccard" data-ac="${x.i}"><div class="ac-ncfotos">${(x.d?.fotos || []).slice(0, 4).map(id => `<img data-foto="${esc(id)}" alt="Foto da NC">`).join('') || '<span class="ac-semfoto">sem foto</span>'}</div><div class="ac-nctxt"><b>${esc(x.l.item)}</b> <span class="muted">· ${fmt(x.l.data)}</span><div class="ac-ncitem">✕ ${esc(rotuloItem(x.k))}</div>${x.d?.obs ? `<div class="ac-ncobs">${esc(x.d.obs)}</div>` : x.l.reg.nc ? `<div class="ac-ncobs muted">${esc(x.l.reg.nc)}</div>` : ''}<div class="muted" style="font-size:12px">${esc(x.l.local || x.l.area)} · ${esc(x.l.inspetor)}</div></div></button>`).join('') + (ncItens.length > vis.length ? `<div class="muted" style="font-size:13px;align-self:center">+ ${nBR(ncItens.length - vis.length)} — use os filtros para ver os demais.</div>` : '') : '<div class="bi-empty">Nenhuma não conformidade no período com esses filtros.</div>';
+  carregarFotos($('#ac-ncgrid'));
   desenharAcDia(base.filter(filtroSemDia));
 }
 function desenharAcDia(L) {
@@ -3555,6 +3567,36 @@ function desenharAcDia(L) {
   g.filter(r => r.e + r.hh > 0 && x.bandwidth() > 14).append('text').attr('x', r => x(r.d) + x.bandwidth() / 2).attr('y', r => y(r.e + r.hh) - 4).attr('text-anchor', 'middle').attr('font-size', 10).attr('font-weight', 700).attr('fill', 'var(--text)').text(r => nBR(r.e + r.hh));
   g.append('title').text(r => `${fmt(r.d)}: ${r.e} extintor(es), ${r.hh} hidrante(s)`);
   el.replaceChildren(svg.node());
+}
+const GRUPOS_RESP = [['g:', 'Itens gerais'], ['co2:', 'Itens de CO2'], ['h:', 'Hidrante'], ['a:', 'Abrigo'], ['m1:', 'Mangueira 1'], ['m2:', 'Mangueira 2']];
+const rotuloItem = k => k === 'substituido' ? 'Item substituído' : /^status(\d)$/.test(k) ? 'Status da mangueira ' + k.slice(-1) : (GRUPOS_RESP.find(([p]) => k.startsWith(p))?.[1].replace('Itens gerais', '').replace('Itens de CO2', 'CO2').replace(/^(.+)$/, '$1 · ') || '') + k.replace(/^[^:]+:/, '');
+const FOTO_CACHE = {};
+function carregarFotos(root) {
+  root.querySelectorAll('img[data-foto]:not([src])').forEach(async im => {
+    const id = im.dataset.foto;
+    try { const f = FOTO_CACHE[id] || (FOTO_CACHE[id] = await S.lerFoto(id)); if (f?.data) { im.src = f.data; im.onclick = e => { e.stopPropagation(); verFoto(f.data); }; } else im.replaceWith(Object.assign(document.createElement('span'), { className: 'ac-semfoto', textContent: 'foto indisponível' })); }
+    catch (e) { im.remove(); }
+  });
+}
+function abrirDetalheInsp(l) {
+  if (!l) return;
+  const r = l.reg || {}, resp = r.respostas || {}, cont = { C: 0, NC: 0, NA: 0, NV: 0 };
+  Object.values(resp).forEach(v => { if (v in cont) cont[v]++; });
+  const chip2 = v => `<span class="dt-v dt-${v === 'NC' ? 'nc' : v === 'C' ? 'c' : 'o'}">${esc(v)}</span>`;
+  const linhaItem = (k, v) => { const d = r.ncDet?.[k]; return `<div class="dt-it${v === 'NC' ? ' nc' : ''}"><span>${esc(k.replace(/^[^:]+:/, ''))}</span>${chip2(v)}${v === 'NC' && d ? `<div class="dt-ncdet">${d.obs ? `<div>${esc(d.obs)}</div>` : ''}${(d.fotos || []).length ? `<div class="nc-fotos">${d.fotos.map(id => `<span class="nc-th"><img data-foto="${esc(id)}" alt="Foto"></span>`).join('')}</div>` : ''}</div>` : ''}</div>`; };
+  const grupos = GRUPOS_RESP.map(([p, nome]) => { const ks = Object.keys(resp).filter(k => k.startsWith(p)); return ks.length ? `<div class="dt-grupo"><h3>${esc(nome)}</h3><div class="dt-lista">${ks.map(k => linhaItem(k, resp[k])).join('')}</div></div>` : ''; }).join('');
+  const outros = Object.keys(resp).filter(k => !GRUPOS_RESP.some(([p]) => k.startsWith(p)));
+  const extras = [r.pesoVazio && ['Peso vazio', r.pesoVazio + ' kg'], r.pesoCheio && ['Peso cheio', r.pesoCheio + ' kg'], r.esguicho && ['Esguicho', r.esguicho], r.chaveStorz && ['Chave Storz', r.chaveStorz], r.novaRecarga && ['Nova recarga', fmt(r.novaRecarga)], r.novoTeste && ['Novo teste', fmt(r.novoTeste)], r.teste1 && ['Teste mangueira 1', fmt(r.teste1)], r.teste2 && ['Teste mangueira 2', fmt(r.teste2)]].filter(Boolean);
+  const bg = modalBase(`<div class="section-title"><div><div class="muted">${l.t === 'ext' ? 'Extintor' : 'Hidrante'} · ${esc(l.tipo)}${l.grupo ? ' · Grupo ' + esc(l.grupo) : ''}</div><h2 style="font-size:20px;margin:2px 0 0">${esc(l.item)}</h2></div><button class="btn small" type="button" id="dt-x">Fechar</button></div>
+    <dl class="facts" style="margin:4px 0 0"><div><dt>Data</dt><dd>${fmt(l.data)}${l.hora ? ' às ' + l.hora : l.imp ? ' <span class="muted">(planilha)</span>' : ''}</dd></div><div><dt>Inspetor</dt><dd>${esc(l.inspetor)}</dd></div><div><dt>Local</dt><dd>${esc(l.local || l.area)}</dd></div>${l.t === 'ext' && l.it.localizacao ? `<div><dt>Localização</dt><dd>${esc(l.it.localizacao)}</dd></div>` : ''}${l.fab ? `<div><dt>Nº fabricação</dt><dd class="num">${esc(l.fab)}</dd></div>` : ''}</dl>
+    <div class="dt-resumo">${chip2('C')} ${nBR(cont.C)} conformes · ${chip2('NC')} ${nBR(cont.NC)} não conformes · ${chip2('NA')} ${nBR(cont.NA)} · ${chip2('NV')} ${nBR(cont.NV)}</div>
+    ${grupos || '<p class="muted">Sem itens respondidos.</p>'}
+    ${outros.length ? `<div class="dt-grupo"><h3>Outros</h3><div class="dt-lista">${outros.map(k => `<div class="dt-it"><span>${esc(rotuloItem(k))}</span>${chip2(resp[k])}</div>`).join('')}</div></div>` : ''}
+    ${extras.length ? `<div class="dt-grupo"><h3>Medições e atualizações</h3><dl class="facts" style="margin:0">${extras.map(([a, b]) => `<div><dt>${esc(a)}</dt><dd>${esc(b)}</dd></div>`).join('')}</dl></div>` : ''}
+    ${r.nc ? `<div class="dt-grupo"><h3>Não conformidades / ação tomada</h3><p style="margin:0;white-space:pre-wrap">${esc(r.nc)}</p></div>` : ''}`);
+  bg.querySelector('.modal').style.maxWidth = '860px';
+  bg.querySelector('#dt-x').onclick = () => bg.remove();
+  carregarFotos(bg);
 }
 async function abrirAcomp() {
   ouvirInspAcomp();
@@ -3722,6 +3764,7 @@ $('#iv-csv').onclick = () => copiar([['Item', 'Equipamento', 'Tipo', 'Nº fabric
 $('#ac-ant').onclick = () => { AC.ym = ymSoma(AC.ym || ymAtual(), -1); AC.dia = ''; renderAcomp(); };
 $('#ac-prox').onclick = () => { AC.ym = ymSoma(AC.ym || ymAtual(), 1); if (AC.ym > ymAtual()) AC.ym = ymAtual(); AC.dia = ''; renderAcomp(); };
 $('#ac-per').querySelectorAll('button').forEach(b => b.onclick = () => { AC.per = b.dataset.p; AC.dia = ''; renderAcomp(); });
+['#ac-feed', '#ac-tb', '#ac-ncgrid'].forEach(sel => { $(sel).addEventListener('click', e => { if (e.target.closest('.ac-lk')) return; const row = e.target.closest('[data-ac]'); if (row) abrirDetalheInsp((AC.ultimas || [])[+row.dataset.ac]); }); $(sel).addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('[data-ac]')) abrirDetalheInsp((AC.ultimas || [])[+e.target.dataset.ac]); }); });
 ['#ac-feed', '#ac-tb'].forEach(sel => $(sel).addEventListener('click', e => { const b = e.target.closest('.ac-lk'); if (!b) return; AC.localSel = b.dataset.local; AC.onde = 'local'; renderAcomp(); $('#area-acomp').scrollIntoView({ behavior: 'smooth' }); }));
 $('#ac-onde').querySelectorAll('button').forEach(b => b.onclick = () => { AC.onde = b.dataset.o; renderAcomp(); });
 ['ac-q', 'ac-eq', 'ac-insp', 'ac-grupo', 'ac-geral', 'ac-area', 'ac-loc', 'ac-local', 'ac-nc'].forEach(id => $('#' + id).addEventListener('input', () => renderAcomp()));
