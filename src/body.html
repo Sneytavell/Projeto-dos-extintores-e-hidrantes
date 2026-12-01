@@ -1242,7 +1242,7 @@ let modoInsp = 'ext', selecionado = null, resp = {}, histAtual = [], pararHist =
 let NCDET = {};
 let REGRAS = {}; // { todas: perguntas obrigatórias, ncObs: NC exige comentário, ncFoto: NC exige foto }
 function avisoRegras() {
-  const t = [REGRAS.todas && 'todas as perguntas são obrigatórias', REGRAS.ncObs && 'NC exige comentário', REGRAS.ncFoto && 'NC exige foto'].filter(Boolean);
+  const t = [REGRAS.todas && 'todas as perguntas são obrigatórias', REGRAS.ncObs && 'NC exige comentário', 'NC exige foto'].filter(Boolean);
   return `<div class="rg-aviso"${t.length ? '' : ' hidden'}>★ ${esc(t.join(' · '))}</div>`;
 }
 function abrirRegras() {
@@ -1250,13 +1250,13 @@ function abrirRegras() {
     <p class="muted" style="margin:0">Vale para todos que registram inspeções no sistema (extintores e hidrantes). Planilhas importadas não são afetadas.</p>
     <label class="pm-chk" style="align-items:flex-start"><input type="checkbox" id="rg-todas"${REGRAS.todas ? ' checked' : ''}> <span><strong>Todas as perguntas obrigatórias</strong><br><span class="muted">Só salva com todos os itens do checklist respondidos (C, NC, NA ou NV), inclusive Substituição.</span></span></label>
     <label class="pm-chk" style="align-items:flex-start"><input type="checkbox" id="rg-obs"${REGRAS.ncObs ? ' checked' : ''}> <span><strong>Não conformidade exige comentário</strong><br><span class="muted">Todo item marcado como NC precisa do comentário.</span></span></label>
-    <label class="pm-chk" style="align-items:flex-start"><input type="checkbox" id="rg-foto"${REGRAS.ncFoto ? ' checked' : ''}> <span><strong>Não conformidade exige foto</strong><br><span class="muted">Todo item marcado como NC precisa de pelo menos 1 foto.</span></span></label>
+    <label class="pm-chk" style="align-items:flex-start"><input type="checkbox" id="rg-foto" checked disabled> <span><strong>Não conformidade exige foto</strong> <span class="muted">(sempre obrigatória)</span><br><span class="muted">Todo item marcado como NC precisa de pelo menos 1 foto.</span></span></label>
     <div class="form-actions"><span class="muted" id="rg-aviso" role="status"></span><button class="btn" type="button" id="rg-x">Cancelar</button><button class="btn primary" type="button" id="rg-ok">Salvar regras</button></div>`);
   const $m = q => bg.querySelector(q);
   $m('#rg-x').onclick = () => bg.remove();
   $m('#rg-ok').onclick = async () => {
     $m('#rg-ok').disabled = true;
-    try { await S.salvarRegras({ todas: $m('#rg-todas').checked, ncObs: $m('#rg-obs').checked, ncFoto: $m('#rg-foto').checked, por: EU.nome, em: new Date().toISOString() }); toast('Regras da inspeção salvas para toda a equipe.'); bg.remove(); }
+    try { await S.salvarRegras({ todas: $m('#rg-todas').checked, ncObs: $m('#rg-obs').checked, ncFoto: true, por: EU.nome, em: new Date().toISOString() }); toast('Regras da inspeção salvas para toda a equipe.'); bg.remove(); }
     catch (e) { $m('#rg-ok').disabled = false; $m('#rg-aviso').textContent = 'Não foi possível salvar. Verifique a conexão.'; }
   };
 }
@@ -1266,7 +1266,7 @@ function conferirRegras(root) {
   const faltam = [];
   if (REGRAS.todas) root.querySelectorAll('.seg').forEach(sg => { const k = sg.querySelector('button')?.dataset.k; if (k && !k.startsWith('status') && !resp[k]) { faltam.push(sg); sg.closest('.ck')?.classList.add('rg-falta'); } });
   const ncs = Object.entries(resp).filter(([, v]) => v === 'NC').map(([k]) => k), semObs = [], semFoto = [];
-  ncs.forEach(k => { const d = NCDET[k] || {}; if (REGRAS.ncObs && !(d.obs || '').trim()) semObs.push(k); if (REGRAS.ncFoto && !(d.fotos || []).length) semFoto.push(k); });
+  ncs.forEach(k => { const d = NCDET[k] || {}; if (REGRAS.ncObs && !(d.obs || '').trim()) semObs.push(k); if (!(d.fotos || []).length) semFoto.push(k); /* foto da NC é sempre obrigatória */ });
   [...new Set([...semObs, ...semFoto])].forEach(k => root.querySelector(`.nc-det[data-nc="${CSS.escape(k)}"]`)?.closest('.ck')?.classList.add('rg-falta'));
   const msg = [faltam.length && `${nBR(faltam.length)} pergunta(s) sem resposta`, semObs.length && `${nBR(semObs.length)} NC sem comentário`, semFoto.length && `${nBR(semFoto.length)} NC sem foto`].filter(Boolean).join(' · ');
   if (msg) { const p = root.querySelector('.rg-falta'); if (p) p.scrollIntoView({ behavior: 'smooth', block: 'center' }); }

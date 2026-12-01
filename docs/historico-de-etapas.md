@@ -336,3 +336,4 @@ Nova aba "Cronograma" (todos veem; só admin cria/atribui):
 - 01/12/2026: tela 404 DESLIGADA (site liberado para todos).
 - (v76) Nova inspeção: em todo item marcado como NC aparece um campo de comentário e o botão 📷 Foto (até 4 fotos por item, comprimidas no aparelho; tira foto pela câmera no celular). Gravado na inspeção (ncDet) e as fotos na coleção 'fotos'; aparece no histórico do item (toque na foto para ampliar) e no texto de NC do Acompanhamento/Inspeções por mês.
 - (v77) Ferramentas → Regras da inspeção (administrador): tornar obrigatórias todas as perguntas do checklist (inclusive Substituição), exigir comentário e/ou foto em toda NC. Guardado em config/inspecao, vale para toda a equipe; ao salvar, o sistema destaca em vermelho o que falta e mostra o resumo.
+- (v78) Foto da não conformidade sempre obrigatória: todo item marcado como NC precisa de pelo menos 1 foto para salvar (não depende mais da chave em Regras da inspeção).
