@@ -333,3 +333,4 @@ Nova aba "Cronograma" (todos veem; só admin cria/atribui):
 - (v74) Site (Vercel): tela "404 · Página não encontrada" animada (glitch), ligada/desligada só pelo arquivo site-status.js (window.SITE_FORA_DO_AR); quando ligada o sistema não abre. Começa desligada. Não afeta a versão do Claude.
 - 06/11/2026: tela 404 LIGADA (site fora do ar).
 - (v75) Tela 404 ligada vale só para os demais usuários: o administrador entra pelo endereço com ?adm (e o aparelho fica liberado depois do primeiro login de administrador); quem não é administrador e entra pelo ?adm volta para a tela 404.
+- 01/12/2026: tela 404 DESLIGADA (site liberado para todos).

@@ -3,4 +3,4 @@
 //         (que entra pelo endereço com ?adm no final, ex.: https://.../?adm).
 // false = site funcionando normalmente.
 // Ligar/desligar: pedir no chat do Claude (o Claude altera este arquivo e publica).
-window.SITE_FORA_DO_AR = true;
+window.SITE_FORA_DO_AR = false;
