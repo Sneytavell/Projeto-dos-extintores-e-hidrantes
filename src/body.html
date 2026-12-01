@@ -467,12 +467,13 @@ tr.ac-row-nc td:first-child{box-shadow:inset 3px 0 0 var(--crit)}
         <div class="panel bi-card"><h2 class="bi-h">Situação por lugar</h2><nav class="subtabs bp-grupos" id="iv-onde"><button type="button" data-o="local" class="ativo">Por local</button><button type="button" data-o="area">Por área</button><button type="button" data-o="areaPl">Por área da planilha</button><button type="button" data-o="geral">Por geral</button></nav>
           <div class="bi-legend"><span><i style="background:var(--crit)"></i>Vencido</span><span><i style="background:var(--warn)"></i>Até 10 dias</span><span><i style="background:var(--good)"></i>Liberado</span><span><i style="background:var(--border)"></i>Sem data</span></div>
           <p class="bi-note">Toque numa linha para filtrar.</p><div id="iv-lugares" class="iv-bars"></div></div>
-        <div class="panel bi-card"><h2 class="bi-h">Próximos vencimentos</h2><p class="bi-note">Vencidos há mais tempo primeiro, depois os que vencem logo. Atualiza sozinho quando alguém altera o cadastro.</p><div class="ac-feed" id="iv-feed" style="max-height:380px"></div></div>
+        <div class="panel bi-card"><h2 class="bi-h">Equipamentos por situação</h2><nav class="subtabs bp-grupos" id="iv-feed-tab"></nav><p class="bi-note" id="iv-feed-nota">Ordenados pela data de vencimento. Atualiza sozinho quando alguém altera o cadastro.</p><div class="ac-feed" id="iv-feed" style="max-height:380px"></div></div>
       </div>
       <div class="ac-duo">
+        <div class="panel bi-card"><h2 class="bi-h">Situação geral</h2><p class="bi-note">Todos os equipamentos do filtro. Toque numa fatia para ver a lista.</p><div class="iv-donut" id="iv-donut"></div></div>
         <div class="panel bi-card"><h2 class="bi-h">Por tipo</h2><p class="bi-note">Quantidade de cada tipo e a situação (toque para filtrar).</p><div id="iv-tipos" class="iv-bars"></div></div>
-        <div class="panel bi-card"><h2 class="bi-h">Vencimentos por mês</h2><p class="bi-note">Recarga, teste e mangueiras que vencem em cada mês (próximos 12 meses; vencidos em vermelho).</p><div class="bi-chart" id="iv-ch-mes"></div></div>
       </div>
+      <div class="panel bi-card"><h2 class="bi-h">Vencimentos por mês</h2><p class="bi-note">Recarga, teste e mangueiras que vencem em cada mês (vencidos à esquerda e próximos 12 meses).</p><div class="bi-chart" id="iv-ch-mes"></div></div>
       <div class="panel bi-card" id="iv-resumo-p">
         <div class="section-title"><h2 class="bi-h">Quantidade por lugar</h2><div class="cr-acoes"><nav class="subtabs bp-grupos" id="iv-res-por" style="margin:0"><button type="button" data-o="local" class="ativo">Local</button><button type="button" data-o="area">Área</button><button type="button" data-o="areaPl">Área da planilha</button><button type="button" data-o="geral">Geral</button><button type="button" data-o="grupo">Grupo</button></nav><button class="btn small" type="button" id="iv-res-csv">Copiar CSV</button></div></div>
         <p class="bi-note">Quantos equipamentos há em cada lugar e a situação deles (segue os filtros acima). Toque numa linha para filtrar.</p>
@@ -3668,8 +3669,14 @@ function renderInv() {
   pilha($('#iv-lugares'), IV.onde, selO, k => { if (IV.onde === 'local') IV.localSel = sLo.value === k ? '' : k; else if (IV.onde === 'area') sA.value = sA.value === k ? '' : k; else if (IV.onde === 'geral') sGe.value = sGe.value === k ? '' : k; else IV.areaPl = IV.areaPl === k ? '' : k; renderInv(); });
   pilha($('#iv-tipos'), 'tipo', sT.value, k => { sT.value = sT.value === k ? '' : k; renderInv(); });
   // próximos vencimentos
-  const prox = U.filter(l => l.venc && (l.st === 'Vencido' || l.st === 'Atenção' || l.dias <= 60)).sort((a, b) => a.dias - b.dias).slice(0, 40);
-  $('#iv-feed').innerHTML = prox.length ? prox.map(l => `<div class="ac-ev${l.st === 'Vencido' ? ' nc' : ''}"><span class="ac-quando">${fmtC(l.venc)}<small>${l.dias < 0 ? 'há ' + nBR(-l.dias) + 'd' : 'em ' + nBR(l.dias) + 'd'}</small></span><div><div><strong>${esc(l.item)}</strong> <span class="muted">· ${esc(l.tipo)} · ${esc(l.motivo)}</span> ${badge(l.st)}</div><div class="muted" style="font-size:12px"><button type="button" class="ac-lk" data-local="${esc(l.local)}">${esc(l.local || l.area)}</button>${l.onde && l.t === 'ext' ? ' · ' + esc(l.onde) : ''}${l.fab ? ' · Nº ' + esc(l.fab) : ''}</div></div></div>`).join('') : '<div class="bi-empty">Nenhum vencimento nos próximos 60 dias.</div>';
+  // lista por situação
+  const abaF = IV.feedSt ?? 'Vencido', nSt = s => s ? U.filter(l => l.st === s).length : U.length;
+  $('#iv-feed-tab').innerHTML = [['Vencido', 'Vencidos'], ['Atenção', 'Até 10 dias'], ['Regular', 'Liberados'], ['Sem teste', 'Sem data'], ['', 'Todos']].map(([k, t]) => `<button type="button" data-f="${k}"${abaF === k ? ' class="ativo"' : ''}>${t} (${nBR(nSt(k))})</button>`).join('');
+  $('#iv-feed-tab').querySelectorAll('button').forEach(b => b.onclick = () => { IV.feedSt = b.dataset.f; renderInv(); });
+  const todosF = U.filter(l => !abaF || l.st === abaF).sort((a, b) => (a.dias ?? 1e9) - (b.dias ?? 1e9)), prox = todosF.slice(0, 200);
+  $('#iv-feed-nota').textContent = (abaF === 'Regular' ? 'Liberados, dos que vencem primeiro aos que vencem por último.' : abaF === 'Vencido' ? 'Vencidos há mais tempo primeiro.' : abaF === 'Sem teste' ? 'Sem data de recarga ou teste no cadastro.' : 'Ordenados pela data de vencimento.') + (todosF.length > prox.length ? ` Mostrando ${nBR(prox.length)} de ${nBR(todosF.length)} — use os filtros ou a tabela abaixo.` : '');
+  desenharDonutInv(U);
+  $('#iv-feed').innerHTML = prox.length ? prox.map(l => `<div class="ac-ev${l.st === 'Vencido' ? ' nc' : ''}"><span class="ac-quando">${l.venc ? fmtC(l.venc) : '—'}<small>${l.dias == null ? 'sem data' : l.dias < 0 ? 'há ' + nBR(-l.dias) + 'd' : 'em ' + nBR(l.dias) + 'd'}</small></span><div><div><strong>${esc(l.item)}</strong> <span class="muted">· ${esc(l.tipo)} · ${esc(l.motivo)}</span> ${badge(l.st)}</div><div class="muted" style="font-size:12px"><button type="button" class="ac-lk" data-local="${esc(l.local)}">${esc(l.local || l.area)}</button>${l.onde && l.t === 'ext' ? ' · ' + esc(l.onde) : ''}${l.fab ? ' · Nº ' + esc(l.fab) : ''}</div></div></div>`).join('') : '<div class="bi-empty">Nenhum vencimento nos próximos 60 dias.</div>';
   // tabela
   const lista = L.slice().sort((a, b) => (a.dias ?? 1e9) - (b.dias ?? 1e9)), mostra = lista.slice(0, 500);
   const cv = (iso, v) => iso ? `${fmtM(iso.split(' / ')[0])}${v ? '<div class="venc-sub ' + (statusData(dLocal(v)) === 'Vencido' ? 'v' : statusData(dLocal(v)) === 'Atenção' ? 'a' : '') + '">vence ' + fmt(v) + '</div>' : ''}` : '—';
@@ -3751,6 +3758,16 @@ function renderResumoInv(U, sel) {
     if (por === 'local') IV.localSel = sel.sLo.value === k ? '' : k; else if (por === 'area') sel.sA.value = sel.sA.value === k ? '' : k; else if (por === 'geral') sel.sGe.value = sel.sGe.value === k ? '' : k; else if (por === 'grupo') sel.sG.value = sel.sG.value === k ? '' : k; else IV.areaPl = IV.areaPl === k ? '' : k;
     renderInv(); });
   IV.resumo = { rot, rows, tot };
+}
+function desenharDonutInv(U) {
+  const el = $('#iv-donut'); if (!el) return;
+  const fat = [['Vencido', 'Vencidos', 'var(--crit-bg)'], ['Atenção', 'Até 10 dias', 'var(--warn,#d29922)'], ['Regular', 'Liberados', 'var(--good,#30a46c)'], ['Sem teste', 'Sem data', 'var(--border)']].map(([k, t, c]) => ({ k, t, c, n: U.filter(l => l.st === k).length })), tot = fat.reduce((a, f) => a + f.n, 0);
+  const R = 80, r0 = 52, C = 2 * Math.PI; let ang = -Math.PI / 2;
+  const arco = (a0, a1) => { const big = a1 - a0 > Math.PI ? 1 : 0, p = (r, a) => `${100 + r * Math.cos(a)},${100 + r * Math.sin(a)}`; return `M${p(R, a0)} A${R},${R} 0 ${big} 1 ${p(R, a1)} L${p(r0, a1)} A${r0},${r0} 0 ${big} 0 ${p(r0, a0)} Z`; };
+  const fatias = tot ? fat.filter(f => f.n).map(f => { const a0 = ang, a1 = ang + C * f.n / tot - (f.n === tot ? 1e-4 : 0); ang = a1; return `<path d="${arco(a0, a1)}" fill="${f.c}" data-f="${f.k}" class="iv-fatia${(IV.feedSt ?? 'Vencido') === f.k ? ' on' : ''}"><title>${f.t}: ${nBR(f.n)} (${Math.round(f.n / tot * 100)}%)</title></path>`; }).join('') : '';
+  el.innerHTML = `<svg viewBox="0 0 200 200" width="200" height="200" role="img" aria-label="Situação geral">${fatias}<text x="100" y="96" text-anchor="middle" font-size="30" font-weight="800" fill="var(--text)">${nBR(tot)}</text><text x="100" y="118" text-anchor="middle" font-size="12" fill="var(--muted)">equipamentos</text></svg>
+    <div class="iv-dleg">${fat.map(f => `<button type="button" data-f="${f.k}" class="${(IV.feedSt ?? 'Vencido') === f.k ? 'on' : ''}"><i style="background:${f.c}"></i><span>${f.t}</span><b>${nBR(f.n)}</b><small>${tot ? Math.round(f.n / tot * 100) : 0}%</small></button>`).join('')}</div>`;
+  el.querySelectorAll('[data-f]').forEach(x => x.onclick = () => { IV.feedSt = x.dataset.f; renderInv(); $('#iv-feed').closest('.panel').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); });
 }
 const MAPA = { m: null, camada: null, pts: null, cam: 'sat', carregando: null };
 function carregarLeaflet() {
