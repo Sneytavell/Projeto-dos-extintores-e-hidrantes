@@ -334,3 +334,4 @@ Nova aba "Cronograma" (todos veem; só admin cria/atribui):
 - 06/11/2026: tela 404 LIGADA (site fora do ar).
 - (v75) Tela 404 ligada vale só para os demais usuários: o administrador entra pelo endereço com ?adm (e o aparelho fica liberado depois do primeiro login de administrador); quem não é administrador e entra pelo ?adm volta para a tela 404.
 - 01/12/2026: tela 404 DESLIGADA (site liberado para todos).
+- (v76) Nova inspeção: em todo item marcado como NC aparece um campo de comentário e o botão 📷 Foto (até 4 fotos por item, comprimidas no aparelho; tira foto pela câmera no celular). Gravado na inspeção (ncDet) e as fotos na coleção 'fotos'; aparece no histórico do item (toque na foto para ampliar) e no texto de NC do Acompanhamento/Inspeções por mês.
