@@ -174,7 +174,7 @@ td.nowrap{white-space:nowrap}
 .nc-fotos{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .nc-th{position:relative;display:inline-block}.nc-th img{width:64px;height:64px;object-fit:cover;border-radius:8px;border:1px solid var(--border);cursor:zoom-in;display:block;background:var(--border)}
 .nc-rm{position:absolute;top:-6px;right:-6px;width:22px;height:22px;border-radius:50%;border:0;background:var(--crit);color:#fff;font-size:12px;cursor:pointer;line-height:22px;padding:0}
-.nc-add{cursor:pointer}.hist-ncdet{margin-top:6px;display:flex;flex-direction:column;gap:6px;font-size:13px}.hist-ncdet .nc-th img{width:56px;height:56px}
+.nc-add{cursor:pointer}.ck.rg-falta{background:color-mix(in srgb,var(--crit) 12%,transparent);box-shadow:inset 3px 0 0 var(--crit);padding-left:8px;border-radius:4px}.rg-aviso{font-size:13px;font-weight:600;color:var(--accent);margin:0 0 6px}.rg-aviso[hidden]{display:none}.hist-ncdet{margin-top:6px;display:flex;flex-direction:column;gap:6px;font-size:13px}.hist-ncdet .nc-th img{width:56px;height:56px}
 .seg{display:inline-flex;border:1px solid var(--border);border-radius:7px;overflow:hidden;flex-shrink:0}
 .seg button{border:0;background:var(--card);padding:5px 9px;font-size:12px;font-weight:500;cursor:pointer;color:var(--muted);min-width:34px}
 .seg button+button{border-left:1px solid var(--border)}
@@ -555,6 +555,7 @@ tr.ac-row-nc td:first-child{box-shadow:inset 3px 0 0 var(--crit)}
       <div class="user-tools">
         <div class="ut-lbl">Ferramentas</div>
         <button id="btn-importar" class="btn small ut-btn" type="button" title="Reimportar planilha de inventário (.xlsx)"><svg class="ut-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 4v5h-5"/></svg><span class="ut-t">Inventário mestre (.xlsx)</span></button>
+        <button id="btn-regras" class="btn small ut-btn" type="button" hidden title="Definir o que é obrigatório na inspeção"><svg class="ut-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg><span class="ut-t">Regras da inspeção</span></button>
         <button id="btn-backup" class="btn small ut-btn" type="button" hidden title="Trazer os dados do sistema antigo (arquivo .json)"><svg class="ut-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5"/><path d="M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg><span class="ut-t">Importar backup</span></button><input id="file-backup" type="file" accept=".json" hidden>
         <button id="btn-compart" class="btn small ut-btn" type="button" hidden aria-pressed="false" title="Neste aparelho, todos entram só com matrícula e PIN"><svg class="ut-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M11 18h2"/></svg><span class="ut-t">Aparelho compartilhado</span><span class="ut-sw" aria-hidden="true"></span></button>
       </div>
@@ -1006,6 +1007,8 @@ const S = {
     if (this.modo === 'local') { cb(lsGet('insp_' + t + '_v2', {})[k] || []); return () => {}; }
     return this.db.doc(`insp_${t}/${k}`).onSnapshot(s => cb(s.exists ? (s.data().registros || []) : []), e => { console.warn(e); cb([]); });
   },
+  ouvirRegras(cb) { if (this.modo === 'local') { this._localRegras = cb; return cb(lsGet('regras_v1', {})); } this.db.doc('config/inspecao').onSnapshot(d => cb(d.exists ? d.data() : {}), e => console.warn(e)); },
+  async salvarRegras(d) { if (this.modo === 'local') { lsSet('regras_v1', d); this._localRegras && this._localRegras(d); return; } await this.db.doc('config/inspecao').set(d); },
   async salvarFoto(id, d) { if (this.modo === 'local') { try { localStorage.setItem('exh-foto-' + id, JSON.stringify(d)); } catch (e) { throw new Error('Sem espaço para a foto neste aparelho.'); } return; } await this.db.doc('fotos/' + id).set(d); },
   async lerFoto(id) { if (this.modo === 'local') { try { return JSON.parse(localStorage.getItem('exh-foto-' + id) || 'null'); } catch (e) { return null; } } const s = await this.db.doc('fotos/' + id).get(); return s.exists ? s.data() : null; },
   async addInspecao(t, k, reg) {
@@ -1267,6 +1270,7 @@ function aplicarPapel() {
   $('#nav-acessos').hidden = !pode.verCadastro() || S.modo === 'local';
   $('#btn-importar').hidden = !pode.inventario();
   if ($('#btn-backup')) $('#btn-backup').hidden = !(S.firebase && pode.administrar());
+  if ($('#btn-regras')) $('#btn-regras').hidden = !pode.administrar();
   if ($('#btn-compart')) { $('#btn-compart').hidden = S.modo !== 'nuvem' || !pode.administrar(); const lg = aparelhoCompartilhado(), bc = $('#btn-compart'); bc.classList.toggle('on', lg); bc.setAttribute('aria-pressed', lg); bc.querySelector('.ut-t').textContent = 'Aparelho compartilhado'; bc.title = lg ? 'Ligado: neste aparelho todos entram só com matrícula e PIN (clique para desligar)' : 'Desligado: clique para que neste aparelho todos entrem só com matrícula e PIN'; }
   $('#imp-bar').hidden = !pode.importarCampo();
   const somente = S.modo === 'nuvem' && pode.inspecionar() && EU.podeGravar === false;
@@ -1446,7 +1450,39 @@ const G_HID = { 'Hidrante': ['Sinalização', 'Volante', 'Válvula', 'Tampão', 
 const ITENS_MANG = ['Armazenamento correto', 'Integridade', 'Aduchamento'];
 const CNC = ['C', 'NC', 'NA', 'NV'];
 let modoInsp = 'ext', selecionado = null, resp = {}, histAtual = [], pararHist = () => {};
-let NCDET = {}; // detalhes das não conformidades: { campo: { obs, fotos: [{ data }] } }
+let NCDET = {};
+let REGRAS = {}; // { todas: perguntas obrigatórias, ncObs: NC exige comentário, ncFoto: NC exige foto }
+function avisoRegras() {
+  const t = [REGRAS.todas && 'todas as perguntas são obrigatórias', REGRAS.ncObs && 'NC exige comentário', REGRAS.ncFoto && 'NC exige foto'].filter(Boolean);
+  return `<div class="rg-aviso"${t.length ? '' : ' hidden'}>★ ${esc(t.join(' · '))}</div>`;
+}
+function abrirRegras() {
+  const bg = modalBase(`<h2 style="font-size:18px">Regras da inspeção</h2>
+    <p class="muted" style="margin:0">Vale para todos que registram inspeções no sistema (extintores e hidrantes). Planilhas importadas não são afetadas.</p>
+    <label class="pm-chk" style="align-items:flex-start"><input type="checkbox" id="rg-todas"${REGRAS.todas ? ' checked' : ''}> <span><strong>Todas as perguntas obrigatórias</strong><br><span class="muted">Só salva com todos os itens do checklist respondidos (C, NC, NA ou NV), inclusive Substituição.</span></span></label>
+    <label class="pm-chk" style="align-items:flex-start"><input type="checkbox" id="rg-obs"${REGRAS.ncObs ? ' checked' : ''}> <span><strong>Não conformidade exige comentário</strong><br><span class="muted">Todo item marcado como NC precisa do comentário.</span></span></label>
+    <label class="pm-chk" style="align-items:flex-start"><input type="checkbox" id="rg-foto"${REGRAS.ncFoto ? ' checked' : ''}> <span><strong>Não conformidade exige foto</strong><br><span class="muted">Todo item marcado como NC precisa de pelo menos 1 foto.</span></span></label>
+    <div class="form-actions"><span class="muted" id="rg-aviso" role="status"></span><button class="btn" type="button" id="rg-x">Cancelar</button><button class="btn primary" type="button" id="rg-ok">Salvar regras</button></div>`);
+  const $m = q => bg.querySelector(q);
+  $m('#rg-x').onclick = () => bg.remove();
+  $m('#rg-ok').onclick = async () => {
+    $m('#rg-ok').disabled = true;
+    try { await S.salvarRegras({ todas: $m('#rg-todas').checked, ncObs: $m('#rg-obs').checked, ncFoto: $m('#rg-foto').checked, por: EU.nome, em: new Date().toISOString() }); toast('Regras da inspeção salvas para toda a equipe.'); bg.remove(); }
+    catch (e) { $m('#rg-ok').disabled = false; $m('#rg-aviso').textContent = 'Não foi possível salvar. Verifique a conexão.'; }
+  };
+}
+// confere as regras antes de salvar; devolve a mensagem de erro ou ''
+function conferirRegras(root) {
+  root.querySelectorAll('.rg-falta').forEach(e => e.classList.remove('rg-falta'));
+  const faltam = [];
+  if (REGRAS.todas) root.querySelectorAll('.seg').forEach(sg => { const k = sg.querySelector('button')?.dataset.k; if (k && !k.startsWith('status') && !resp[k]) { faltam.push(sg); sg.closest('.ck')?.classList.add('rg-falta'); } });
+  const ncs = Object.entries(resp).filter(([, v]) => v === 'NC').map(([k]) => k), semObs = [], semFoto = [];
+  ncs.forEach(k => { const d = NCDET[k] || {}; if (REGRAS.ncObs && !(d.obs || '').trim()) semObs.push(k); if (REGRAS.ncFoto && !(d.fotos || []).length) semFoto.push(k); });
+  [...new Set([...semObs, ...semFoto])].forEach(k => root.querySelector(`.nc-det[data-nc="${CSS.escape(k)}"]`)?.closest('.ck')?.classList.add('rg-falta'));
+  const msg = [faltam.length && `${nBR(faltam.length)} pergunta(s) sem resposta`, semObs.length && `${nBR(semObs.length)} NC sem comentário`, semFoto.length && `${nBR(semFoto.length)} NC sem foto`].filter(Boolean).join(' · ');
+  if (msg) { const p = root.querySelector('.rg-falta'); if (p) p.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+  return msg ? 'Falta preencher: ' + msg + '.' : '';
+} // detalhes das não conformidades: { campo: { obs, fotos: [{ data }] } }
 
 document.querySelectorAll('#subtabs-insp button').forEach(b => b.onclick = () => {
   modoInsp = b.dataset.insp; selecionar(null);
@@ -1561,10 +1597,12 @@ function ligarSeg(root) {
     const k = b.dataset.k, v = b.dataset.v; resp[k] = resp[k] === v ? undefined : v;
     b.parentElement.querySelectorAll('button').forEach(x => { const on = resp[k] === x.dataset.v; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); });
     if (k === 'substituido' && root.querySelector('#sub-alt-box')) root.querySelector('#sub-alt-box').hidden = resp.substituido !== 'Sim';
+    if (resp[k]) b.closest('.ck')?.classList.remove('rg-falta');
     const det = b.closest('.ck')?.querySelector('.nc-det'); if (det) { det.hidden = resp[k] !== 'NC'; if (resp[k] === 'NC') det.querySelector('.nc-obs').focus(); }
   });
   ligarNcDet(root);
 }
+Object.defineProperty(window, 'legenda', { get: () => avisoRegras() + legenda0, configurable: true });
 function renderForm() {
   const el = $('#insp-form');
   if (!selecionado) {
@@ -1574,7 +1612,7 @@ function renderForm() {
   modoInsp === 'ext' ? formExt(el, selecionado) : formHid(el, selecionado);
   ligarSeg(el); renderHist($('#hist-box'));
 }
-const legenda = `<div class="legend">C = Conforme · NC = Não conforme · NA = Não se aplica · NV = Não visível · toque de novo para desmarcar</div>`;
+const legenda0 = `<div class="legend">C = Conforme · NC = Não conforme · NA = Não se aplica · NV = Não visível · toque de novo para desmarcar</div>`;
 const blocoFinal = (pref) => `
   <div class="check-group"><h3>Substituição</h3><div class="ck" style="max-width:420px"><span>O item foi substituído nesta inspeção?</span>${seg('substituido', ['Sim', 'Não'])}</div>${pode.inspecionar() ? `<div id="sub-alt-box" ${resp.substituido === 'Sim' ? '' : 'hidden'} style="margin-top:10px"><button class="btn small" type="button" id="sub-alt">Alterar dados do item substituído</button> <span class="muted" style="font-size:13px">nº de fabricação, recarga, teste</span></div>` : ''}</div>
   <div class="field"><label for="${pref}-nc">Não conformidades / ação tomada</label><textarea id="${pref}-nc" placeholder="Descreva as não conformidades encontradas e a ação tomada"></textarea></div>`;
@@ -1599,6 +1637,7 @@ async function renderHist(el) {
 async function salvarInspecao(btn, aviso, montarReg, posSalvar) {
   const r = Object.fromEntries(Object.entries(resp).filter(([, v]) => v));
   if (!Object.keys(r).length && !montarReg.temTexto()) { aviso.textContent = 'Marque ao menos um item do checklist antes de salvar.'; return; }
+  const faltaRegra = conferirRegras($('#insp-form')); if (faltaRegra) { aviso.textContent = faltaRegra; return; }
   btn.disabled = true; aviso.textContent = 'Salvando…';
   const reg = { id: Date.now(), data: new Date().toISOString(), por: EU.id, respostas: r, ...montarReg.extra() };
   reg.inspetor = EU.nome; if (SESSAO?.pessoaId) reg.pessoa = SESSAO.pessoaId;
@@ -2235,6 +2274,7 @@ function sair(msg) {
   document.querySelectorAll('#modal-root > *').forEach(n => n.remove());
   aplicarPapel(); mostrarLogin(msg || 'Você saiu. Entre novamente quando quiser.');
 }
+document.getElementById('btn-regras').addEventListener('click', abrirRegras);
 document.getElementById('btn-sair').addEventListener('click', () => { menuMovel(false); sair(); });
 function menuMovel(abrir) {
   document.body.classList.toggle('menu-aberto', abrir);
@@ -3937,6 +3977,7 @@ $('#cr-nova').onclick = () => abrirTarefa(null);
 function iniciarCronograma() {
   S.ouvirTarefas(l => { CR.tarefas = l; renderCronograma(); });
   S.ouvirJustificativas(o => { JUST = o; renderCronograma(); });
+  S.ouvirRegras(o => { REGRAS = o || {}; if (selecionado && !$('#area-inspecao').hidden) { /* mantém o que já foi marcado */ const el = $('#insp-form .rg-aviso'); if (el) el.outerHTML = avisoRegras(); } });
 }
 
 
