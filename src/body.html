@@ -940,10 +940,10 @@ function montar() {
   });
   const novosE = NOVOS_N.filter(x => x.tipo === 'ext' && !BASE_EXT.some(b => String(b.tag).trim() === x.tag && norm(b.localizacao) === norm(x.localizacao))).map(x => ({ n: idNovoExt(x.tag), cod: x.cod || x.aba || '', geral: x.geral || '', area: x.area || '', local: x.local || '', localizacao: x.localizacao || '', tag: x.tag, tipo: x.tipoCap || '', fab: x.fab || '', recarga: x.recarga || '', teste: x.teste || '', unidade: x.unidade || (/^\d{3}\s*-/.test(x.geral || '') ? x.geral : ''), areaPl: x.areaPl || (/^\d{3}\s*[-\/]/.test(x.area || '') ? x.area : (/^\d{3}\s*[-\/]/.test(x.local || '') ? x.local : '')), _novo: x.grupo || '' }));
   const novosH = NOVOS_N.filter(x => x.tipo === 'hid').map(x => ({ geral: x.geral || '', area: x.area || '', local: x.local || '', tag: x.tag, hidrante: '', abrigos: x.abrigos || '', qtdMang: x.qtdMang ?? '', tamanho: '', teste1: x.teste1 || '', teste2: x.teste2 || '', m1: '', m2: '', _novo: x.grupo || '' })).filter(x => !BASE_HID.some(b => chaveHid(b) === chaveHid(x)));
-  EXT = [...BASE_EXT, ...novosE].map(b => { const a = AJ.ext[String(b.n)]; const it = { ...b }; if (vale(a)) { ['recarga', 'teste', 'fab', 'tipo', 'unidade', 'areaPl'].forEach(f => { if (a[f]) it[f] = a[f]; }); if (a.retirado) { it._retirado = a.retirado; it._retMotivo = a.retiradoMotivo || ''; } } return it; });
-  HID = [...BASE_HID, ...novosH].map((b, i) => { const it = { ...b, _idx: i, _key: chaveHid(b) }; const a = AJ.hid[it._key]; if (vale(a)) { ['teste1', 'teste2', 'm1', 'm2', 'fab1', 'fab2'].forEach(f => { if (a[f]) it[f] = a[f]; }); if (a.retirado) { it._retirado = a.retirado; it._retMotivo = a.retiradoMotivo || ''; } } return it; });
+  EXT = [...BASE_EXT, ...novosE].map(b => { const a = AJ.ext[String(b.n)]; const it = { ...b }; if (vale(a)) { ['recarga', 'teste', 'fab', 'tipo', 'unidade', 'areaPl', 'local', 'localizacao'].forEach(f => { if (a[f]) it[f] = a[f]; }); if (a.retirado) { it._retirado = a.retirado; it._retMotivo = a.retiradoMotivo || ''; } } return it; });
+  HID = [...BASE_HID, ...novosH].map((b, i) => { const it = { ...b, _idx: i, _key: chaveHid(b), _local0: b.local }; const a = AJ.hid[it._key]; if (vale(a)) { ['teste1', 'teste2', 'm1', 'm2', 'fab1', 'fab2', 'local'].forEach(f => { if (a[f]) it[f] = a[f]; }); if (a.retirado) { it._retirado = a.retirado; it._retMotivo = a.retiradoMotivo || ''; } } return it; });
   EXT.forEach(it => { it._status = statusExt(it); it._grupo = SEED.gExt[it.n] || it._novo || ''; });
-  HID.forEach(it => { [1, 2].forEach(k => { const st = statusData(vencMang(it['teste' + k])); if (st) it['m' + k] = st; }); it._status = statusHid(it); it._grupo = SEED.gHid[String(it.tag) + '|' + norm(it.local)] || it._novo || ''; });
+  HID.forEach(it => { [1, 2].forEach(k => { const st = statusData(vencMang(it['teste' + k])); if (st) it['m' + k] = st; }); it._status = statusHid(it); it._grupo = SEED.gHid[String(it.tag) + '|' + norm(it._local0 ?? it.local)] || it._novo || ''; });
   { const gc = {}; EXT.forEach(i => { if (i._grupo && i.cod) { const o = gc[i.cod] = gc[i.cod] || {}; o[i._grupo] = (o[i._grupo] || 0) + 1; } });
     const gp = {}; EXT.forEach(i => { const p = String(i.tag).split('/')[0]; if (i._grupo && p) { const o = gp[p] = gp[p] || {}; o[i._grupo] = (o[i._grupo] || 0) + 1; } });
     const top = o => o ? Object.keys(o).sort((a, b) => o[b] - o[a])[0] : '';
@@ -1501,7 +1501,7 @@ function formExt(el, it) {
   el.innerHTML = `<div class="item-card">
     <div class="item-head"><div><div class="muted">Extintor${it._grupo ? ' · Grupo ' + esc(it._grupo) : ''}</div><h2 class="num">${esc(it.tag)} · ${esc(it.tipo)}</h2></div><div style="display:flex;gap:8px;align-items:center"><span title="${esc(tipEx(it))}">${badge(it._status)}</span></div></div>
     <dl class="facts" style="margin:0"><div><dt>Localização</dt><dd>${esc(it.localizacao)}</dd></div><div><dt>Local</dt><dd>${esc(it.local)}</dd></div><div><dt>Unidade</dt><dd>${esc(unidadeExt(it))}</dd></div><div><dt>Área da planilha</dt><dd>${esc(areaPlanilha(it) || '—')}</dd></div><div><dt>Nº Fabricação</dt><dd class="num">${esc(it.fab)}</dd></div><div><dt>Última recarga</dt><dd class="num">${fmtM(it.recarga)}</dd></div><div><dt>Último teste hidrostático</dt><dd class="num">${fmtM(it.teste)}</dd></div></dl>
-    ${geoHtml('ext', it)}
+    ${geoHtml('ext', it)}${btnAltLoc()}
     <hr class="divider">
     <div class="check-group"><h3>Itens gerais <small>13 itens</small></h3>${legenda}${checklist('g:', ITENS_EXT)}</div>
     ${co2 ? `<div class="check-group"><h3>Itens específicos <small>extintores de CO2</small></h3>${checklist('co2:', ITENS_CO2)}
@@ -1513,6 +1513,7 @@ function formExt(el, it) {
     ${altHtml(AJ.ext[String(it.n)])}
     <hr class="divider"><div class="check-group"><h3>Histórico deste extintor</h3><div id="hist-box"></div></div></div>`;
   if ($('#sub-alt')) $('#sub-alt').onclick = () => abrirEdicaoExt(it);
+  if ($('#alt-loc')) $('#alt-loc').onclick = () => abrirEdicaoExt(it, 'Mudança de local');
   $('#x-salvar').onclick = () => salvarInspecao($('#x-salvar'), $('#x-aviso'), {
     temTexto: () => !!$('#x-nc').value.trim(),
     extra: () => ({ nc: $('#x-nc').value.trim(), novaRecarga: $('#x-rec').value || null, novoTeste: $('#x-tst').value || null, ...(co2 ? { pesoVazio: $('#x-pv').value || null, pesoCheio: $('#x-pc').value || null } : {}) })
@@ -1533,7 +1534,7 @@ function formHid(el, it) {
   el.innerHTML = `<div class="item-card">
     <div class="item-head"><div><div class="muted">Hidrante${it._grupo ? ' · Grupo ' + esc(it._grupo) : ''} · ${esc(it.geral)}</div><h2>TAG ${esc(it.tag)} · ${esc(it.area)}</h2></div><div style="display:flex;gap:8px;align-items:center">${badge(it._status)}</div></div>
     <dl class="facts" style="margin:0"><div><dt>Local</dt><dd>${esc(it.local)}</dd></div><div><dt>Abrigos</dt><dd class="num">${esc(it.abrigos)}</dd></div><div><dt>Mangueiras</dt><dd class="num">${esc(it.qtdMang)}</dd></div><div><dt>Mangueira 1</dt><dd>${it.m1 ? badge(it.m1) : '—'}${it.fab1 ? '<div class="muted num" style="font-size:12px">Nº ' + esc(it.fab1) + '</div>' : ''}</dd></div>${dois ? `<div><dt>Mangueira 2</dt><dd>${it.m2 ? badge(it.m2) : '—'}${it.fab2 ? '<div class="muted num" style="font-size:12px">Nº ' + esc(it.fab2) + '</div>' : ''}</dd></div>` : ''}</dl>
-    ${geoHtml('hid', it)}
+    ${geoHtml('hid', it)}${btnAltLoc()}
     <hr class="divider">${legenda}
     <div class="check-group"><h3>Hidrante <small>7 itens</small></h3>${checklist('h:', G_HID['Hidrante'])}</div>
     <div class="check-group"><h3>Abrigo <small>9 itens</small></h3>${checklist('a:', G_HID['Abrigo'])}</div>
@@ -1544,6 +1545,7 @@ function formHid(el, it) {
     ${altHtml(AJ.hid[it._key])}
     <hr class="divider"><div class="check-group"><h3>Histórico deste hidrante</h3><div id="hist-box"></div></div></div>`;
   if ($('#sub-alt')) $('#sub-alt').onclick = () => abrirEdicaoHid(it);
+  if ($('#alt-loc')) $('#alt-loc').onclick = () => abrirEdicaoHid(it, 'Mudança de local');
   const g = id => $(id) ? $(id).value || null : null;
   $('#h-salvar').onclick = () => salvarInspecao($('#h-salvar'), $('#h-aviso'), {
     temTexto: () => !!$('#h-nc').value.trim(),
@@ -1559,8 +1561,8 @@ function formHid(el, it) {
 }
 
 /* ---------- alterar dados do equipamento (troca de extintor/mangueira) ---------- */
-const MOTIVOS_ALT = ['Substituição do extintor', 'Substituição da mangueira', 'Recarga', 'Teste hidrostático', 'Correção de cadastro', 'Retirado da área', 'Baixado / descartado', 'Outro'];
-const ROT_ALT = { unidade: 'Unidade', areaPl: 'Área da planilha', fab: 'Nº de fabricação', tipo: 'Tipo / capacidade', recarga: 'Última recarga', teste: 'Último teste', fab1: 'Nº fabricação mangueira 1', teste1: 'Teste mangueira 1', fab2: 'Nº fabricação mangueira 2', teste2: 'Teste mangueira 2' };
+const MOTIVOS_ALT = ['Mudança de local', 'Substituição do extintor', 'Substituição da mangueira', 'Recarga', 'Teste hidrostático', 'Correção de cadastro', 'Retirado da área', 'Baixado / descartado', 'Outro'];
+const ROT_ALT = { local: 'Local', localizacao: 'Localização', unidade: 'Unidade', areaPl: 'Área da planilha', fab: 'Nº de fabricação', tipo: 'Tipo / capacidade', recarga: 'Última recarga', teste: 'Último teste', fab1: 'Nº fabricação mangueira 1', teste1: 'Teste mangueira 1', fab2: 'Nº fabricação mangueira 2', teste2: 'Teste mangueira 2' };
 function altHtml(a) {
   const h = a?.historico || []; if (!h.length) return '';
   return `<hr class="divider"><div class="check-group"><h3>Alterações de cadastro</h3><div class="alt-list">${h.slice().reverse().map(x => `<div><strong>${esc(quando(x.em))}</strong> · ${esc(x.nome || '')} · ${esc(x.motivo || '')}<br>${Object.keys(x.para || {}).map(k => `${esc(ROT_ALT[k] || k)}: ${esc(/recarga|teste/.test(k) ? fmt(x.de?.[k]) : (x.de?.[k] || '—'))} → <strong>${esc(/recarga|teste/.test(k) ? fmt(x.para[k]) : x.para[k])}</strong>`).join(' · ')}${x.obs ? '<br><span class="muted">' + esc(x.obs) + '</span>' : ''}</div>`).join('')}</div></div>`;
@@ -1600,33 +1602,44 @@ function modalAlteracao(titulo, corpo, motivoPadrao, aoSalvar) {
   };
   return bg;
 }
-function abrirEdicaoExt(it) {
-  const tipos = distintos(ALL_EXT, i => i.tipo);
-  const bg = modalAlteracao(`Alterar dados · extintor ${esc(it.tag)}`, `<p class="muted" style="margin:0">${esc(it.local)} · ${esc(it.localizacao)}</p>
+/* atualiza Local/Localização no cartão aberto sem apagar as respostas já marcadas */
+function atualizarFatos(it) {
+  if (!it) return; const v = { 'Local': it.local, 'Localização': it.localizacao };
+  document.querySelectorAll('#insp-form .item-card dl.facts > div').forEach(d => { const k = d.querySelector('dt')?.textContent.trim(); if (k in v && v[k] != null) d.querySelector('dd').textContent = v[k]; });
+}
+function btnAltLoc() {
+  return pode.inspecionar() ? `<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px"><button class="btn small" type="button" id="alt-loc">✎ Alterar local / dados</button><span class="muted" style="font-size:12.5px">mudou de lugar? atualize o local e a localização aqui</span></div>` : '';
+}
+function abrirEdicaoExt(it, motivoIni) {
+  const tipos = distintos(ALL_EXT, i => i.tipo), locais = distintos(ALL_EXT, i => i.local);
+  const bg = modalAlteracao(`Alterar dados · extintor ${esc(it.tag)}`, `<div class="form-row"><div class="field"><label for="al-loc">Local</label><input id="al-loc" type="text" list="al-locs"><datalist id="al-locs">${locais.map(t => `<option value="${esc(t)}">`).join('')}</datalist></div>
+      <div class="field"><label for="al-lz">Localização (onde fica)</label><input id="al-lz" type="text" placeholder="Ex.: Próximo à porta do vestiário"></div></div>
     <div class="form-row"><div class="field"><label for="al-fab">Nº de fabricação</label><input id="al-fab" type="text"></div>
       <div class="field"><label for="al-tipo">Tipo / capacidade</label><input id="al-tipo" type="text" list="al-tipos"><datalist id="al-tipos">${tipos.map(t => `<option value="${esc(t)}">`).join('')}</datalist></div></div>
     <div class="form-row"><div class="field"><label for="al-rec">Última recarga</label><input id="al-rec" type="date"></div><div class="field"><label for="al-tst">Último teste hidrostático</label><input id="al-tst" type="date"></div></div>${blocoRetirar(it)}`,
-    'Substituição do extintor', async ($m, motivo, obs) => {
-      let ok = await gravarAlteracao('ext', String(it.n), it, { fab: $m('#al-fab').value, tipo: $m('#al-tipo').value, recarga: $m('#al-rec').value, teste: $m('#al-tst').value }, motivo, obs);
+    motivoIni || 'Substituição do extintor', async ($m, motivo, obs) => {
+      let ok = await gravarAlteracao('ext', String(it.n), it, { local: $m('#al-loc').value, localizacao: $m('#al-lz').value, fab: $m('#al-fab').value, tipo: $m('#al-tipo').value, recarga: $m('#al-rec').value, teste: $m('#al-tst').value }, motivo, obs);
       if ($m('#al-ret')) ok = (await gravarRetirada('ext', String(it.n), it, $m('#al-ret').checked, motivo, obs)) || ok;
-      if (ok) { montar(); renderTudo(); if (selecionado && String(selecionado.n) === String(it.n) && modoInsp === 'ext') { selecionado = EXT.find(x => String(x.n) === String(it.n)); renderResultados(); } }
+      if (ok) { montar(); renderTudo(); if (selecionado && String(selecionado.n) === String(it.n) && modoInsp === 'ext') { selecionado = EXT.find(x => String(x.n) === String(it.n)); renderResultados(); atualizarFatos(selecionado); } }
       return ok;
     });
+  bg.querySelector('#al-loc').value = it.local || ''; bg.querySelector('#al-lz').value = it.localizacao || '';
   bg.querySelector('#al-fab').value = it.fab || ''; bg.querySelector('#al-tipo').value = it.tipo || ''; bg.querySelector('#al-rec').value = it.recarga || ''; bg.querySelector('#al-tst').value = it.teste || '';
-  bg.querySelector('#al-fab').focus();
+  bg.querySelector(motivoIni ? '#al-lz' : '#al-fab').focus();
 }
-function abrirEdicaoHid(it) {
+function abrirEdicaoHid(it, motivoIni) {
   const dois = +it.qtdMang >= 2;
   const bloco = n => `<div class="form-row"><div class="field"><label for="al-f${n}">Mangueira ${n} · Nº de fabricação</label><input id="al-f${n}" type="text"></div><div class="field"><label for="al-t${n}">Mangueira ${n} · último teste</label><input id="al-t${n}" type="date"></div></div>`;
-  const bg = modalAlteracao(`Alterar dados · hidrante TAG ${esc(it.tag)}`, `<p class="muted" style="margin:0">${esc(it.area)} · ${esc(it.local)}</p>${+it.qtdMang >= 1 ? bloco(1) : ''}${dois ? bloco(2) : ''}${blocoRetirar(it)}`,
-    'Substituição da mangueira', async ($m, motivo, obs) => {
-      const c = {}; [1, 2].forEach(n => { if ($m('#al-f' + n)) { c['fab' + n] = $m('#al-f' + n).value; c['teste' + n] = $m('#al-t' + n).value; } });
+  const bg = modalAlteracao(`Alterar dados · hidrante TAG ${esc(it.tag)}`, `<p class="muted" style="margin:0">Área: ${esc(it.area)}</p><div class="field"><label for="al-loc">Local (onde fica)</label><input id="al-loc" type="text"></div>${+it.qtdMang >= 1 ? bloco(1) : ''}${dois ? bloco(2) : ''}${blocoRetirar(it)}`,
+    motivoIni || 'Substituição da mangueira', async ($m, motivo, obs) => {
+      const c = { local: $m('#al-loc').value }; [1, 2].forEach(n => { if ($m('#al-f' + n)) { c['fab' + n] = $m('#al-f' + n).value; c['teste' + n] = $m('#al-t' + n).value; } });
       let ok = await gravarAlteracao('hid', it._key, it, c, motivo, obs);
       if ($m('#al-ret')) ok = (await gravarRetirada('hid', it._key, it, $m('#al-ret').checked, motivo, obs)) || ok;
-      if (ok) { montar(); renderTudo(); if (selecionado && selecionado._key === it._key && modoInsp === 'hid') { selecionado = HID.find(x => x._key === it._key); renderResultados(); } }
+      if (ok) { montar(); renderTudo(); if (selecionado && selecionado._key === it._key && modoInsp === 'hid') { selecionado = HID.find(x => x._key === it._key); renderResultados(); atualizarFatos(selecionado); } }
       return ok;
     });
   [1, 2].forEach(n => { const f = bg.querySelector('#al-f' + n); if (f) { f.value = it['fab' + n] || ''; bg.querySelector('#al-t' + n).value = it['teste' + n] || ''; } });
+  bg.querySelector('#al-loc').value = it.local || ''; if (motivoIni) bg.querySelector('#al-loc').focus();
 }
 
 /* ---------- pessoas e acessos ---------- */
@@ -1911,6 +1924,7 @@ async function iniciar() {
 
   S.ouvirAjustes((t, o) => {
     AJ[t] = o; montar(); renderTudo(); renderBI();
+    if (selecionado && modoInsp === t) { const n = t === 'ext' ? EXT.find(x => String(x.n) === String(selecionado.n)) : HID.find(x => x._key === selecionado._key); if (n) { selecionado = n; atualizarFatos(n); } }
     if (!$('#area-inspecao').hidden) { if (selecionado) selecionado = listaAtual().find(x => chaveItem(x) === chaveItem(selecionado)) || null; renderResultados(); }
   });
   S.ouvirPerfisDef(o => { PERFIS_DEF = o; aplicarPapel(); renderPerfisEditor(); if (!$('#area-acessos').hidden) renderAcessos(); renderCronograma(); });
