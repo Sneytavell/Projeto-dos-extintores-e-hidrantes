@@ -817,11 +817,11 @@ tr.ac-row-nc td:first-child{box-shadow:inset 3px 0 0 var(--crit)}
             <div class="bi-chart" id="bi-ch-proximos"></div></div>
         </div>
         <div class="panel bi-card">
-          <h2 class="bi-h">Equipamentos que exigem ação</h2><p class="bi-note">Vencidos e com vencimento em até 10 dias.</p>
+          <h2 class="bi-h">Equipamentos que exigem ação</h2><p class="bi-note">Vencidos e com vencimento em até 10 dias. Em Situação, escolha "Só liberados" ou "Todos" para ver os demais.</p>
           <div class="toolbar">
             <div class="field wide"><label for="bi-v-busca">Buscar</label><input id="bi-v-busca" type="text" placeholder="Nº, TAG, nº fabricação, unidade, local…"></div>
             <div class="field"><label for="bi-v-equip">Equipamento</label><select id="bi-v-equip"><option value="">Extintores e mangueiras</option><option value="Extintor">Só extintores</option><option value="Mangueira">Só mangueiras</option></select></div>
-            <div class="field"><label for="bi-v-status">Situação</label><select id="bi-v-status"><option value="">Vencidos e até 10 dias</option><option value="Vencido">Só vencidos</option><option value="Vence em até 10 dias">Só até 10 dias</option></select></div>
+            <div class="field"><label for="bi-v-status">Situação</label><select id="bi-v-status"><option value="">Vencidos e até 10 dias</option><option value="Vencido">Só vencidos</option><option value="Vence em até 10 dias">Só até 10 dias</option><option value="Liberado">Só liberados</option><option value="*">Todos</option></select></div>
             <div class="field"><label for="bi-v-tipo">Tipo</label><select id="bi-v-tipo"><option value="">Todos os tipos</option></select></div>
           </div>
           <div class="bi-tipos" id="bi-v-tipos"></div>
@@ -2586,18 +2586,18 @@ function renderValidade() {
   $('#bi-tk-validade').innerHTML = `<b>${nBR(ve + vm)} equipamentos vencidos</b> (${nBR(ve)} extintores e ${nBR(vm)} mangueiras) e mais ${nBR(dz)} vencendo nos próximos 10 dias. Situação de ${fmt(isoDe(hoje()))}.`;
   // tabela
   const q = norm($('#bi-v-busca').value), eq = $('#bi-v-equip').value, st = $('#bi-v-status').value, selT = $('#bi-v-tipo');
-  const base = rows.filter(r => (r.status === 'Vencido' || r.status === 'Vence em até 10 dias') && (!eq || r.equip === eq) && (!st || r.status === st) && (!q || norm([r.nome, r.tipo, r.fab, r.unidade, r.areaPl, r.local, r.divisao].join(' ')).includes(q)));
+  const base = rows.filter(r => (st === '*' || (st ? r.status === st : r.status === 'Vencido' || r.status === 'Vence em até 10 dias')) && (!eq || r.equip === eq) && (!q || norm([r.nome, r.tipo, r.fab, r.unidade, r.areaPl, r.local, r.divisao].join(' ')).includes(q)));
   // quantidade por tipo (com os outros filtros aplicados)
   const porTipo = {}; base.forEach(r => { porTipo[r.tipoG] = (porTipo[r.tipoG] || 0) + 1; });
   const tiposOrd = Object.keys(porTipo).sort((a, b) => porTipo[b] - porTipo[a] || a.localeCompare(b, 'pt-BR', { numeric: true }));
   let tp = selT.value; if (tp && !porTipo[tp]) tp = '';
   selT.innerHTML = `<option value="">Todos os tipos (${nBR(base.length)})</option>` + tiposOrd.map(t => `<option value="${esc(t)}"${t === tp ? ' selected' : ''}>${esc(t)} (${nBR(porTipo[t])})</option>`).join('');
   $('#bi-v-tipos').innerHTML = tiposOrd.length ? tiposOrd.map(t => `<button type="button" class="bi-tipo${t === tp ? ' on' : ''}" data-tipo="${esc(t)}"><span>${esc(t)}</span><b>${nBR(porTipo[t])}</b></button>`).join('') : '';
-  const lista = base.filter(r => !tp || r.tipoG === tp).sort((a, b) => a.dias - b.dias);
+  const lista = base.filter(r => !tp || r.tipoG === tp).sort((a, b) => (a.dias ?? 1e9) - (b.dias ?? 1e9));
   const mostra = lista.slice(0, 300);
-  $('#bi-tb-validade').innerHTML = mostra.length ? mostra.map(r => `<tr><td class="nowrap num">${esc(r.nome)}</td><td class="nowrap">${esc(r.tipo)}</td><td class="num nowrap">${esc(r.fab || '—')}</td><td class="nowrap">${esc(r.unidade || '—')}</td><td class="nowrap">${esc(r.areaPl || '—')}</td><td>${esc(r.local)}</td><td>${esc(r.divisao)}</td><td>${esc(r.motivo)}</td><td class="num nowrap">${fmt(r.venc)}</td><td class="num">${nBR(r.dias)}</td><td>${r.status === 'Vencido' ? chip('venc', '✕ Vencido') : chip('dez', '! Até 10 dias')}</td></tr>`).join('')
-    : `<tr><td colspan="11"><div class="bi-empty">Nenhum equipamento vencido ou vencendo com esses filtros.</div></td></tr>`;
-  $('#bi-v-cont').textContent = lista.length > mostra.length ? `Mostrando os ${mostra.length} mais urgentes de ${nBR(lista.length)}. Use a busca para achar os demais.` : `${nBR(lista.length)} equipamento(s).`;
+  $('#bi-tb-validade').innerHTML = mostra.length ? mostra.map(r => `<tr><td class="nowrap num">${esc(r.nome)}</td><td class="nowrap">${esc(r.tipo)}</td><td class="num nowrap">${esc(r.fab || '—')}</td><td class="nowrap">${esc(r.unidade || '—')}</td><td class="nowrap">${esc(r.areaPl || '—')}</td><td>${esc(r.local)}</td><td>${esc(r.divisao)}</td><td>${esc(r.motivo)}</td><td class="num nowrap">${fmt(r.venc)}</td><td class="num">${r.dias == null ? '—' : nBR(r.dias)}</td><td>${r.status === 'Vencido' ? chip('venc', '✕ Vencido') : r.status === 'Liberado' ? chip('lib', '✓ Liberado') : r.status === 'Vence em até 10 dias' ? chip('dez', '! Até 10 dias') : chip('sem', r.status || 'Sem data')}</td></tr>`).join('')
+    : `<tr><td colspan="11"><div class="bi-empty">Nenhum equipamento com esses filtros.</div></td></tr>`;
+  $('#bi-v-cont').textContent = lista.length > mostra.length ? `Mostrando os ${mostra.length} primeiros (por vencimento) de ${nBR(lista.length)}. Use a busca para achar os demais.` : `${nBR(lista.length)} equipamento(s).`;
   if (!window.d3) return;
   // por divisão
   const div = new Map();
