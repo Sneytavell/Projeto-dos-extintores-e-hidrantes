@@ -136,6 +136,27 @@ tr.ac-row-nc td:first-child{box-shadow:inset 3px 0 0 var(--crit)}
 .tg-v{background:var(--crit-bg);color:var(--crit-text)}.tg-a{background:var(--warn-bg);color:var(--warn-text)}.tg-ok{background:var(--good-bg);color:var(--good-text)}.tg-iv{background:transparent;color:var(--crit);border:1px solid var(--crit)}
 .results .item.it-venc{box-shadow:inset 4px 0 0 var(--crit)}.results .item.it-venc.sel{box-shadow:inset 4px 0 0 var(--crit),0 0 0 2px var(--accent)}
 .results .item.it-feito .t::after{content:" ✓";color:var(--good-text,var(--accent));font-size:.85em}
+.foco-bar,.foco-chips,#foco-sair{display:none}
+.foco-entrar{display:none;align-items:center;gap:12px;width:100%;text-align:left;border:1px solid var(--accent);border-radius:14px;background:var(--card);color:var(--text);padding:12px 14px;cursor:pointer;font:inherit}
+.foco-entrar>span:first-child{font-size:22px}.foco-entrar>span:nth-child(2){flex:1;display:flex;flex-direction:column;gap:2px}.foco-entrar small{color:var(--muted);font-size:12.5px}.foco-entrar>span:last-child{font-size:22px;color:var(--accent)}
+@media (max-width:999px){ .foco-entrar{display:flex} }
+body.foco .foco-entrar{display:none}
+body.foco .topbar,body.foco .menu-fundo,body.foco #imp-bar,body.foco .f-legenda,body.foco #tela-app main > .banner{display:none!important}
+body.foco #tela-app > main.wrap{margin-left:0!important;padding:0 12px 24px!important;max-width:1100px}
+body.foco .foco-bar{display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:25;margin:0 -12px;padding:calc(10px + env(safe-area-inset-top,0px)) 12px 10px;background:var(--accent);color:var(--accent-text,#fff)}
+body.foco .foco-tit{flex:1;display:flex;flex-direction:column;line-height:1.2}.foco-tit strong{font-size:17px}.foco-tit span{font-size:12.5px;opacity:.9}
+body.foco #foco-sair{display:inline-flex;background:transparent;color:inherit;border-color:rgba(255,255,255,.55)}
+body.foco #area-inspecao{gap:12px!important}
+body.foco .foco-chips{display:flex;gap:6px;flex-wrap:wrap}
+.foco-chips button{border:1px solid var(--border);background:var(--card);color:var(--text);border-radius:999px;padding:8px 14px;font:inherit;font-size:14px;cursor:pointer}
+.foco-chips button.ativo{background:var(--accent);border-color:var(--accent);color:#fff}.foco-chips .foco-filt{margin-left:auto;color:var(--muted)}
+body.foco:not(.foco-filtros) .finder > .field:has(#f-grupo),body.foco:not(.foco-filtros) .f-gal,body.foco .finder > .field:has(#f-mostrar){display:none}
+.foco-voltar{display:none}
+@media (max-width:899px){
+  body.foco.foco-item .finder,body.foco.foco-item #subtabs-insp{display:none}
+  body.foco .foco-voltar{display:inline-flex;align-self:flex-start;margin-bottom:10px}
+  body.foco #insp-form{border:0;background:transparent;padding:0;box-shadow:none}
+}
 .f-legenda{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px;font-size:11.5px;color:var(--muted)}.f-legenda span{display:inline-flex;align-items:center;gap:5px}
 .f-resumo{width:100%;font-size:12.5px;color:var(--muted);padding:2px 2px 4px}
 .lg-sep{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:12px}.lg-sep::before,.lg-sep::after{content:"";flex:1;border-top:1px solid var(--border)}
@@ -422,6 +443,8 @@ tr.ac-row-nc td:first-child{box-shadow:inset 3px 0 0 var(--crit)}
 
     <!-- INSPEÇÃO -->
     <section id="area-inspecao" class="kpi-group" style="gap:18px" hidden>
+      <div class="foco-bar" id="foco-bar"><div class="foco-tit"><strong>Inspeção</strong><span id="foco-prog"></span></div><button class="btn small" type="button" id="foco-sair" title="Sair do modo inspeção e voltar ao sistema completo">✕ Sair</button></div>
+      <button class="foco-entrar" type="button" id="foco-entrar"><span aria-hidden="true">📱</span><span><strong>Modo inspeção</strong><small>Tela limpa só com a lista e o checklist — ideal no celular</small></span><span aria-hidden="true">›</span></button>
       <div class="banner" id="imp-bar" hidden><span style="flex:1;min-width:200px"><strong>Planilhas de campo.</strong> Já tem as inspeções do mês preenchidas no Excel (modelo ALBRAS/PREV FIRE)? Importe a planilha para lançar tudo de uma vez.</span><button class="btn small" type="button" id="btn-imp-meses">Meses anteriores</button><button class="btn small primary" type="button" id="btn-imp-campo">Importar planilha de campo</button><input id="file-campo" type="file" accept=".xlsx,.xls" hidden></div>
       <nav class="subtabs" id="subtabs-insp">
         <button type="button" data-insp="ext" class="ativo">Inspeção de extintor</button>
@@ -429,6 +452,7 @@ tr.ac-row-nc td:first-child{box-shadow:inset 3px 0 0 var(--crit)}
       </nav>
       <div class="insp-grid">
         <div class="finder">
+          <nav class="foco-chips" id="foco-chips"><button type="button" data-m="pend">Falta no mês</button><button type="button" data-m="venc">Vencidos</button><button type="button" data-m="feito">Feitos</button><button type="button" data-m="">Todos</button><button type="button" class="foco-filt" id="foco-filt">Filtros ▾</button></nav>
           <div class="field"><label for="f-grupo">Grupo (opcional)</label><select id="f-grupo"></select></div>
           <div class="form-row f-gal"><div class="field"><label for="f-geral">Geral</label><select id="f-geral"></select></div>
           <div class="field"><label for="f-area">Área</label><select id="f-area"></select></div>
@@ -1083,13 +1107,14 @@ function aplicarPapel() {
   const somente = S.modo === 'nuvem' && pode.inspecionar() && EU.podeGravar === false;
   $('#banner-somente').hidden = !somente;
   if (somente) $('#banner-somente-txt').textContent = 'Seu perfil é ' + nomePerfil(EU.papel) + ', mas esta página foi compartilhada com você só para visualização. Peça ao responsável acesso de Colaborador para poder salvar.';
-  if (!pode.inspecionar() && !$('#area-inspecao').hidden) irPara('painel');
+  if (!pode.inspecionar() && !$('#area-inspecao').hidden) { sairFoco(); irPara('painel'); }
   if (!pode.verCadastro() && !$('#area-acessos').hidden) irPara('painel');
   atualizarAreas();
 }
 
 /* ---------- navegação ---------- */
 function irPara(area) {
+  if (area !== 'inspecao' && document.body.classList.contains('foco')) sairFoco();
   ['painel', 'inspecao', 'invent', 'acomp', 'cronograma', 'bi', 'acessos'].forEach(a => { $('#nav-' + a).classList.toggle('ativo', a === area); $('#area-' + a).hidden = a !== area; });
   if (area === 'inspecao') renderFinder();
   if (area === 'acessos') renderAcessos();
@@ -1346,14 +1371,41 @@ $('#f-grupo').addEventListener('input', () => { LOCAL_FIXO = null; popularLocaco
 $('#f-locacao').addEventListener('input', () => { LOCAL_FIXO = null; renderResultados(); });
 $('#f-busca').addEventListener('input', renderResultados);
 $('#f-mostrar').addEventListener('input', renderResultados);
+/* ===== Modo inspeção (tela limpa, pensado para o celular) ===== */
+const focoPref = v => { try { if (v === undefined) return localStorage.getItem('foco_insp') === '1'; localStorage.setItem('foco_insp', v ? '1' : '0'); } catch (e) { return false; } };
+function entrarFoco() {
+  if (!pode.inspecionar()) return;
+  document.body.classList.add('foco'); menuMovel?.(false); focoPref(true);
+  if ($('#area-inspecao').hidden) irPara('inspecao');
+  if (!$('#f-mostrar').value && !$('#f-busca').value) $('#f-mostrar').value = 'pend';
+  focoChips(); selecionar(null); renderResultados(); renderForm(); window.scrollTo(0, 0);
+}
+function sairFoco() {
+  document.body.classList.remove('foco', 'foco-item', 'foco-filtros'); focoPref(false);
+}
+function focoChips() { const m = $('#f-mostrar').value; $('#foco-chips').querySelectorAll('button[data-m]').forEach(b => b.classList.toggle('ativo', b.dataset.m === m)); const nf = ['f-grupo', 'f-geral', 'f-area', 'f-locacao'].filter(id => $('#' + id).value).length; $('#foco-filt').textContent = (document.body.classList.contains('foco-filtros') ? 'Filtros ▴' : 'Filtros ▾') + (nf ? ` (${nf})` : ''); }
+function focoProgresso() {
+  const el = $('#foco-prog'); if (!el) return; const L = listaAtual(), k = i => chaveMesItem(modoInsp, i), f = L.filter(i => BI.mes[k(i)]).length;
+  el.textContent = `${modoInsp === 'ext' ? 'Extintores' : 'Hidrantes'} · ${nBR(f)} de ${nBR(L.length)} feitos no mês`;
+}
+$('#foco-entrar').onclick = entrarFoco;
+$('#foco-sair').onclick = sairFoco;
+$('#foco-chips').querySelectorAll('button[data-m]').forEach(b => b.onclick = () => { $('#f-mostrar').value = b.dataset.m; focoChips(); renderResultados(); });
+$('#foco-filt').onclick = () => { document.body.classList.toggle('foco-filtros'); focoChips(); };
+function focoVoltar() { document.body.classList.remove('foco-item'); selecionar(null); renderResultados(); renderForm(); const s = document.querySelector('#f-results .item.sel'); window.scrollTo(0, 0); }
 function selecionar(it) {
+  document.body.classList.toggle('foco-item', !!it);
   pararHist(); selecionado = it; resp = {}; NCDET = {}; histAtual = [];
-  if (it) pararHist = S.ouvirInspecoes(modoInsp, chaveItem(it), regs => { histAtual = regs; const h = $('#hist-box'); if (h) renderHist(h); }) || (() => {});
+  let nIni = null;
+  if (it) pararHist = S.ouvirInspecoes(modoInsp, chaveItem(it), regs => {
+    if (nIni !== null && regs.length > nIni) { const u = regs[regs.length - 1]; if (u && u.por !== EU.id && selecionado === it) { const av = $('#insp-ao-vivo'); const txt = `🔄 ${u.inspetor || 'Outro inspetor'} acabou de inspecionar este ${modoInsp === 'ext' ? 'extintor' : 'hidrante'} (${new Date(u.data).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}).`; if (av) { av.textContent = txt; av.hidden = false; } else toast(txt); } }
+    nIni = regs.length; histAtual = regs; const h = $('#hist-box'); if (h) renderHist(h); }) || (() => {});
   else pararHist = () => {};
 }
 function renderResultados() {
   const el = $('#f-results'), g = $('#f-grupo').value, loc = $('#f-locacao').value, q = norm($('#f-busca').value), ge = $('#f-geral').value, ar = $('#f-area').value;
   const fm = $('#f-mostrar').value, grade = !!(g || loc || ge || ar || fm || LOCAL_FIXO);
+  if (document.body.classList.contains('foco')) focoProgresso();
   if (!grade && q.length < 2) { el.className = 'results'; el.innerHTML = `<div class="nota">Escolha o grupo, o geral, a área ou a locação, ou digite ao menos 2 caracteres para buscar ${modoInsp === 'ext' ? 'por nº, locação, tipo, local ou área' : 'por área, local ou TAG'}.</div>`; return; }
   const kMes = i => (modoInsp === 'ext' ? 'e_' : 'h_') + (modoInsp === 'ext' ? i.n : i._key);
   const feitoMes = i => !!BI.mes[kMes(i)];
@@ -1373,11 +1425,12 @@ function renderResultados() {
     const dica = [modoInsp === 'ext' ? i.localizacao : i.local, i._status === 'Vencido' ? 'Recarga/teste vencido' : '', fe ? 'Inspecionado em ' + fmt(BI.mes[kMes(i)]) : mi.venc ? 'Inspeção mensal vence ' + fmt(mi.venc) : 'Sem inspeção registrada'].filter(Boolean).join(' · ');
     return `<button type="button" class="item${chaveItem(i) === selK ? ' sel' : ''}${i._status === 'Vencido' ? ' it-venc' : ''}${fe ? ' it-feito' : ''}" data-k="${esc(chaveItem(i))}" title="${esc(dica)}"><span class="t num">${t}</span><span class="s">${s}</span>${tags ? `<span class="tgs">${tags}</span>` : ''}</button>`;
   }).join('') + (l.length > lim ? `<div class="nota">Mostrando ${lim} de ${l.length}. Refine a busca para ver os demais.</div>` : '');
+  if (document.body.classList.contains('foco')) { focoProgresso(); focoChips(); }
   el.insertAdjacentHTML('afterbegin', `<div class="f-resumo">${nBR(l.length)} ${modoInsp === 'ext' ? 'extintores' : 'hidrantes'} · <b>${nBR(nV)} vencido${nV === 1 ? '' : 's'}</b> · ${nBR(nF)} já inspecionado${nF === 1 ? '' : 's'} no mês · ${nBR(l.length - nF)} faltando</div>`);
   el.querySelectorAll('.item').forEach(b => b.onclick = () => {
     selecionar(listaAtual().find(x => chaveItem(x) === b.dataset.k));
     renderResultados(); renderForm();
-    if (window.innerWidth < 900) $('#insp-form').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (window.innerWidth < 900) { if (document.body.classList.contains('foco')) window.scrollTo(0, 0); else $('#insp-form').scrollIntoView({ behavior: 'smooth', block: 'start' }); }
   });
 }
 function seg(nome, valores) {
@@ -1441,6 +1494,8 @@ function renderForm() {
     return;
   }
   modoInsp === 'ext' ? formExt(el, selecionado) : formHid(el, selecionado);
+  el.insertAdjacentHTML('afterbegin', '<div class="banner" id="insp-ao-vivo" hidden style="border-color:var(--good);margin-bottom:10px"></div>');
+  el.insertAdjacentHTML('afterbegin', '<button class="btn small foco-voltar" type="button" id="foco-voltar">← Voltar à lista</button>'); $('#foco-voltar').onclick = focoVoltar;
   ligarSeg(el); ligarGeo(); renderHist($('#hist-box'));
 }
 const legenda0 = `<div class="legend">C = Conforme · NC = Não conforme · NA = Não se aplica · NV = Não visível · toque de novo para desmarcar</div>`;
@@ -1489,7 +1544,8 @@ async function salvarInspecao(btn, aviso, montarReg, posSalvar) {
     if (S.modo === 'local') histAtual = lsGet('insp_' + modoInsp + '_v2', {})[chaveItem(selecionado)] || [];
     const itGeo = selecionado, tGeo = modoInsp, kGeo = chaveMesItem(tGeo, itGeo);
     if (!GEO[kGeo]) (async () => { try { const st = await navigator.permissions?.query({ name: 'geolocation' }); if (st?.state !== 'granted') return; const g = await pegarPosicao(10000); await S.salvarGeo(kGeo, { ...g, em: new Date().toISOString(), por: EU.nome, item: tGeo === 'ext' ? itGeo.tag : 'TAG ' + itGeo.tag, auto: true }); } catch (e) {} })();
-    resp = {}; NCDET = {}; toast('Inspeção salva.'); renderForm(); renderResultados();
+    resp = {}; NCDET = {}; MEUS_MES.add(chaveMesItem(modoInsp, selecionado)); toast('Inspeção salva.');
+    if (document.body.classList.contains('foco') && window.innerWidth < 900) { focoVoltar(); toast('✓ Inspeção salva. Próximo item!'); } else { renderForm(); renderResultados(); }
   } catch (e) {
     btn.disabled = false;
     if (e && e.code === 'invalid_argument') { EU.podeGravar = false; aplicarPapel(); aviso.textContent = 'Não foi possível salvar: seu acesso nesta página é só de visualização.'; }
@@ -1984,6 +2040,7 @@ function entrarApp() {
   atualizarNomeTopo();
   $('#tela-gate').hidden = true; $('#tela-app').hidden = false;
   aplicarPapel(); irPara('painel'); abaPainel('geral'); renderSolicitacoes();
+  if (pode.inspecionar() && (/[?&]inspecao\b/.test(location.search) || focoPref())) setTimeout(entrarFoco, 0);
   renderTudo(); renderBI(); renderCronograma();
 }
 let LG_FALHAS = 0, LG_BLOQ = 0, SOLIC = {};
@@ -2163,6 +2220,7 @@ const diasAte = d => Math.round((d - hoje()) / 864e5);
 const addDias = (iso, n) => { const d = dLocal(iso); d.setDate(d.getDate() + n); return isoDe(d); };
 const fmtC = iso => !iso ? '—' : iso.slice(8, 10) + '/' + iso.slice(5, 7) + (iso.slice(0, 4) !== String(hoje().getFullYear()) ? '/' + iso.slice(2, 4) : '');
 const nBR = n => Number(n).toLocaleString('pt-BR');
+const MEUS_MES = new Set();
 const chaveMesItem = (tipo, it) => tipo === 'ext' ? 'e_' + it.n : 'h_' + it._key;
 
 function carregarD3() {
@@ -2710,9 +2768,19 @@ async function renderBI() {
 }
 let biResize; window.addEventListener('resize', () => { clearTimeout(biResize); biResize = setTimeout(renderBI, 200); });
 function iniciarBI() {
-  S.ouvirMes(ymAtual(), o => { BI.mes = o; renderBI(); renderCronograma(); });
+  let mesIni = false;
+  S.ouvirMes(ymAtual(), o => {
+    const ant = BI.mes || {}, novos = mesIni ? Object.keys(o || {}).filter(k => o[k] && o[k] !== ant[k] && !MEUS_MES.has(k)) : [];
+    BI.mes = o; mesIni = true; renderBI(); renderCronograma();
+    /* atualização ao vivo: outro inspetor salvou — a lista e o progresso mudam na hora para todos */
+    if (!$('#area-inspecao').hidden) renderResultados();
+    if (novos.length) {
+      const nome = k => { const t = k[0] === 'e' ? 'ext' : 'hid', id = k.slice(2); const it = t === 'ext' ? ALL_EXT.find(x => String(x.n) === id) : HID.find(x => x._key === id); return it ? (t === 'ext' ? 'Extintor ' + it.tag : 'Hidrante TAG ' + it.tag) : null; };
+      const n1 = nome(novos[0]); toast(novos.length === 1 && n1 ? `🔄 ${n1} acabou de ser inspecionado pela equipe.` : `🔄 ${nBR(novos.length)} equipamentos acabaram de ser inspecionados pela equipe.`);
+    }
+  });
   S.ouvirMes(ymAnterior(), o => { BI.mesAnt = o; renderBI(); });
-  S.ouvirMesTodos((o, pm) => { ULT_INSP = o; MES_TODOS = pm || {}; renderBI(); renderExtTabela(); renderHidTabela(); });
+  S.ouvirMesTodos((o, pm) => { ULT_INSP = o; MES_TODOS = pm || {}; renderBI(); renderExtTabela(); renderHidTabela(); if (!$('#area-invent').hidden) try { renderInv(); } catch (e) { console.warn(e); } });
   S.ouvirPlano(ymAtual(), o => { BI.plano = o; if (!BI.editando) renderBI(); if (!CR.editor) renderCronograma(); });
 }
 
