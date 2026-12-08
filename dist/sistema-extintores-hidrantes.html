@@ -147,6 +147,8 @@ td.nowrap{white-space:nowrap}
 .results .item:hover{background:var(--bg-hover)}
 .results .item.sel{background:var(--bg-soft);box-shadow:inset 3px 0 0 var(--accent)}
 .results .item .t{font-weight:500}
+.results .item{position:relative}.results .item .fb{position:absolute;top:8px;right:10px;font-size:12.5px;font-weight:600;color:var(--muted);background:var(--bg-hover,rgba(127,127,127,.12));border-radius:6px;padding:1px 6px}
+.results:not(.grid) .item .fb{top:10px}
 .results .item .s{font-size:12px;color:var(--muted)}
 .results.grid{flex-direction:row;flex-wrap:wrap;gap:8px;padding:10px;align-content:flex-start}
 .results.grid .item{border:1px solid var(--border);border-radius:8px;background:var(--bg-soft);width:calc(50% - 4px);padding:9px 10px}
@@ -1642,7 +1644,7 @@ function renderResultados() {
     const mi = mensalItem(kMes(i)), fe = feitoMes(i);
     const tags = [i._status === 'Vencido' ? '<i class="tg tg-v">✕ Vencido</i>' : i._status === 'Atenção' ? '<i class="tg tg-a">! Atenção</i>' : '', fe ? '<i class="tg tg-ok">✓ Mês</i>' : mi.st === 'Vencida' ? '<i class="tg tg-iv">⏰ Inspeção</i>' : ''].filter(Boolean).join('');
     const dica = [modoInsp === 'ext' ? i.localizacao : i.local, i._status === 'Vencido' ? 'Recarga/teste vencido' : '', fe ? 'Inspecionado em ' + fmt(BI.mes[kMes(i)]) : mi.venc ? 'Inspeção mensal vence ' + fmt(mi.venc) : 'Sem inspeção registrada'].filter(Boolean).join(' · ');
-    return `<button type="button" class="item${chaveItem(i) === selK ? ' sel' : ''}${i._status === 'Vencido' ? ' it-venc' : ''}${fe ? ' it-feito' : ''}" data-k="${esc(chaveItem(i))}" title="${esc(dica)}"><span class="t num">${t}</span><span class="s">${s}</span>${tags ? `<span class="tgs">${tags}</span>` : ''}</button>`;
+    return `<button type="button" class="item${chaveItem(i) === selK ? ' sel' : ''}${i._status === 'Vencido' ? ' it-venc' : ''}${fe ? ' it-feito' : ''}" data-k="${esc(chaveItem(i))}" title="${esc(dica)}"><span class="t num">${t}</span>${modoInsp === 'ext' && i.fab ? `<span class="fb num" title="Nº de fabricação">Fab. ${esc(i.fab)}</span>` : ''}<span class="s">${s}</span>${tags ? `<span class="tgs">${tags}</span>` : ''}</button>`;
   }).join('') + (l.length > lim ? `<div class="nota">Mostrando ${lim} de ${l.length}. Refine a busca para ver os demais.</div>` : '');
   if (document.body.classList.contains('foco')) { focoProgresso(); focoChips(); }
   el.insertAdjacentHTML('afterbegin', `<div class="f-resumo">${nBR(l.length)} ${modoInsp === 'ext' ? 'extintores' : 'hidrantes'} · <b>${nBR(nV)} vencido${nV === 1 ? '' : 's'}</b> · ${nBR(nF)} já inspecionado${nF === 1 ? '' : 's'} no mês · ${nBR(l.length - nF)} faltando</div>`);
