@@ -921,7 +921,7 @@ const S = {
 
 /* ---------- dados ---------- */
 const EXT_F = ['n', 'cod', 'geral', 'area', 'local', 'localizacao', 'tag', 'tipo', 'fab', 'recarga', 'teste'];
-const HID_F = ['geral', 'area', 'local', 'tag', 'hidrante', 'abrigos', 'qtdMang', 'tamanho', 'teste1', 'teste2', 'm1', 'm2'];
+const HID_F = ['geral', 'area', 'local', 'tag', 'hidrante', 'abrigos', 'qtdMang', 'tamanho', 'teste1', 'teste2', 'm1', 'm2', 'setor']; /* local = localização (onde fica); setor = coluna "Local" da planilha (ex.: Anodo Verde) */
 const toObj = (row, f) => Object.fromEntries(f.map((k, i) => [k, row[i]]));
 let BASE_EXT = SEED.ext.map(r => toObj(r, EXT_F)), BASE_HID = SEED.hid.map(r => toObj(r, HID_F)), BASE_EM = '';
 let NOVOS = {};
@@ -1249,7 +1249,7 @@ function filtrarHid() {
   const q = norm($('#hid-busca').value), st = $('#hid-status').value;
   const base = st === 'Retirado do controle' ? RET_HID.filter(i => !areasVisiveis() || areasVisiveis().grupos.includes(i._grupo)) : HID;
   const gal = cascataGAL('hid', base);
-  return base.filter(i => gal(i) && (!st || st === 'Retirado do controle' || i._status === st) && (!q || norm([i.area, i.local, 'tag ' + i.tag, i.geral].join(' ')).includes(q)));
+  return base.filter(i => gal(i) && (!st || st === 'Retirado do controle' || i._status === st) && (!q || norm([i.area, i.setor, i.local, 'tag ' + i.tag, i.geral].join(' ')).includes(q)));
 }
 function renderHidTabela() {
   const podeEd = pode.inspecionar(), l = filtrarHid(), pg = l.slice(pag.hid * POR, pag.hid * POR + POR);
@@ -1410,7 +1410,7 @@ function renderResultados() {
   const kMes = i => (modoInsp === 'ext' ? 'e_' : 'h_') + (modoInsp === 'ext' ? i.n : i._key);
   const feitoMes = i => !!BI.mes[kMes(i)];
   let l = listaAtual().filter(i => (!g || i._grupo === g) && (!ge || i.geral === ge) && (!ar || i.area === ar) && (!loc || locacaoDe(i) === loc) && (!LOCAL_FIXO || i.local === LOCAL_FIXO) && (!fm || (fm === 'venc' ? i._status === 'Vencido' : fm === 'pend' ? !feitoMes(i) : feitoMes(i))));
-  if (q) l = l.filter(i => norm(modoInsp === 'ext' ? [i.tag, i.tipo, i.fab, unidadeExt(i), areaPlanilha(i), i.local, i.area, i.localizacao].join(' ') : [i.area, i.local, 'tag ' + i.tag, i.geral].join(' ')).includes(q));
+  if (q) l = l.filter(i => norm(modoInsp === 'ext' ? [i.tag, i.tipo, i.fab, unidadeExt(i), areaPlanilha(i), i.local, i.area, i.localizacao].join(' ') : [i.area, i.setor, i.local, 'tag ' + i.tag, i.geral].join(' ')).includes(q));
   if (grade) l = l.slice().sort((a, b) => String(a.tag).localeCompare(String(b.tag), 'pt-BR', { numeric: true }));
   const lim = grade ? 300 : 20, mostra = l.slice(0, lim);
   el.className = 'results' + (grade ? ' grid' : '');
@@ -1419,7 +1419,7 @@ function renderResultados() {
   const selK = selecionado ? chaveItem(selecionado) : null;
   el.innerHTML = mostra.map(i => {
     const t = modoInsp === 'ext' ? (grade ? esc(i.tag) : esc(i.tag)) : `TAG ${esc(i.tag)}`;
-    const s = modoInsp === 'ext' ? (grade ? esc(i.tipo) : `${esc(i.tipo)} · ${esc(i.local)}`) : (grade ? esc(i.local) : `${esc(i.area)} · ${esc(i.local)}`);
+    const s = modoInsp === 'ext' ? (grade ? esc(i.tipo) : `${esc(i.tipo)} · ${esc(i.local)}`) : (grade ? esc(i.setor ? i.setor + ' · ' + i.local : i.local) : `${esc(i.setor || i.area)} · ${esc(i.local)}`);
     const mi = mensalItem(kMes(i)), fe = feitoMes(i);
     const tags = [i._status === 'Vencido' ? '<i class="tg tg-v">✕ Vencido</i>' : i._status === 'Atenção' ? '<i class="tg tg-a">! Atenção</i>' : '', fe ? '<i class="tg tg-ok">✓ Mês</i>' : mi.st === 'Vencida' ? '<i class="tg tg-iv">⏰ Inspeção</i>' : ''].filter(Boolean).join('');
     const dica = [modoInsp === 'ext' ? i.localizacao : i.local, i._status === 'Vencido' ? 'Recarga/teste vencido' : '', fe ? 'Inspecionado em ' + fmt(BI.mes[kMes(i)]) : mi.venc ? 'Inspeção mensal vence ' + fmt(mi.venc) : 'Sem inspeção registrada'].filter(Boolean).join(' · ');
@@ -1589,7 +1589,7 @@ function formHid(el, it) {
     <div class="ck" style="max-width:560px;flex-wrap:wrap"><span>Status da mangueira <small class="muted">(usado no painel de status · atual: ${esc(st || '—')})</small></span>${seg('status' + n, STATUS)}</div></div>`;
   el.innerHTML = `<div class="item-card">
     <div class="item-head"><div><div class="muted">Hidrante${it._grupo ? ' · Grupo ' + esc(it._grupo) : ''} · ${esc(it.geral)}</div><h2>TAG ${esc(it.tag)} · ${esc(it.area)}</h2></div><div style="display:flex;gap:8px;align-items:center">${badge(it._status)}</div></div>
-    <dl class="facts" style="margin:0"><div><dt>Local</dt><dd>${esc(it.local)}</dd></div><div><dt>Abrigos</dt><dd class="num">${esc(it.abrigos)}</dd></div><div><dt>Mangueiras</dt><dd class="num">${esc(it.qtdMang)}</dd></div><div><dt>Mangueira 1</dt><dd>${it.m1 ? badge(it.m1) : '—'}${it.fab1 ? '<div class="muted num" style="font-size:12px">Nº ' + esc(it.fab1) + '</div>' : ''}</dd></div>${dois ? `<div><dt>Mangueira 2</dt><dd>${it.m2 ? badge(it.m2) : '—'}${it.fab2 ? '<div class="muted num" style="font-size:12px">Nº ' + esc(it.fab2) + '</div>' : ''}</dd></div>` : ''}</dl>
+    <dl class="facts" style="margin:0">${it.setor ? `<div><dt>Local</dt><dd>${esc(it.setor)}</dd></div>` : ''}<div><dt>Localização</dt><dd>${esc(it.local)}</dd></div><div><dt>Abrigos</dt><dd class="num">${esc(it.abrigos)}</dd></div><div><dt>Mangueiras</dt><dd class="num">${esc(it.qtdMang)}</dd></div><div><dt>Mangueira 1</dt><dd>${it.m1 ? badge(it.m1) : '—'}${it.fab1 ? '<div class="muted num" style="font-size:12px">Nº ' + esc(it.fab1) + '</div>' : ''}</dd></div>${dois ? `<div><dt>Mangueira 2</dt><dd>${it.m2 ? badge(it.m2) : '—'}${it.fab2 ? '<div class="muted num" style="font-size:12px">Nº ' + esc(it.fab2) + '</div>' : ''}</dd></div>` : ''}</dl>
     ${geoHtml('hid', it)}${btnAltLoc()}
     <hr class="divider">${legenda}
     <div class="check-group"><h3>Hidrante <small>7 itens</small></h3>${checklist('h:', G_HID['Hidrante'])}</div>
@@ -1660,7 +1660,7 @@ function modalAlteracao(titulo, corpo, motivoPadrao, aoSalvar) {
 }
 /* atualiza Local/Localização no cartão aberto sem apagar as respostas já marcadas */
 function atualizarFatos(it) {
-  if (!it) return; const v = { 'Local': it.local, 'Localização': it.localizacao };
+  if (!it) return; const v = it.localizacao !== undefined ? { 'Local': it.local, 'Localização': it.localizacao } : { 'Localização': it.local };
   document.querySelectorAll('#insp-form .item-card dl.facts > div').forEach(d => { const k = d.querySelector('dt')?.textContent.trim(); if (k in v && v[k] != null) d.querySelector('dd').textContent = v[k]; });
 }
 function btnAltLoc() {
@@ -1686,7 +1686,7 @@ function abrirEdicaoExt(it, motivoIni) {
 function abrirEdicaoHid(it, motivoIni) {
   const dois = +it.qtdMang >= 2;
   const bloco = n => `<div class="form-row"><div class="field"><label for="al-f${n}">Mangueira ${n} · Nº de fabricação</label><input id="al-f${n}" type="text"></div><div class="field"><label for="al-t${n}">Mangueira ${n} · último teste</label><input id="al-t${n}" type="date"></div></div>`;
-  const bg = modalAlteracao(`Alterar dados · hidrante TAG ${esc(it.tag)}`, `<p class="muted" style="margin:0">Área: ${esc(it.area)}</p><div class="field"><label for="al-loc">Local (onde fica)</label><input id="al-loc" type="text"></div>${+it.qtdMang >= 1 ? bloco(1) : ''}${dois ? bloco(2) : ''}${blocoRetirar(it)}`,
+  const bg = modalAlteracao(`Alterar dados · hidrante TAG ${esc(it.tag)}`, `<p class="muted" style="margin:0">Área: ${esc(it.area)}</p><div class="field"><label for="al-loc">Localização (onde fica)</label><input id="al-loc" type="text"></div>${+it.qtdMang >= 1 ? bloco(1) : ''}${dois ? bloco(2) : ''}${blocoRetirar(it)}`,
     motivoIni || 'Substituição da mangueira', async ($m, motivo, obs) => {
       const c = { local: $m('#al-loc').value }; [1, 2].forEach(n => { if ($m('#al-f' + n)) { c['fab' + n] = $m('#al-f' + n).value; c['teste' + n] = $m('#al-t' + n).value; } });
       let ok = await gravarAlteracao('hid', it._key, it, c, motivo, obs);
@@ -1876,8 +1876,8 @@ function parserHid(cab) {
   const idx = k => cab.findIndex(c => c.startsWith(k));
   const testes = cab.map((c, i) => c.startsWith('teste') ? i : -1).filter(i => i >= 0);
   const jLz = idx('localizacao');
-  const c = { geral: cab.indexOf('geral'), area: cab.indexOf('area'), local: jLz >= 0 ? jLz : cab.indexOf('local'), tag: cab.indexOf('tag'), hidrante: cab.indexOf('hidrante'), abrigos: idx('abrigo'), qtd: idx('qnd'), tamanho: idx('tamanho'), t1: testes[0], t2: testes[1], m1: cab.indexOf('mangueira1'), m2: cab.indexOf('mangueira2') };
-  return row => { if ([c.geral, c.area, c.local, c.tag].every(i => row[i] == null || row[i] === '')) return null; return [txt(row[c.geral]), txt(row[c.area]), txt(row[c.local]), txt(row[c.tag]), txt(row[c.hidrante]), txt(row[c.abrigos]), parseInt(row[c.qtd]) || 0, txt(row[c.tamanho]), dataIso(row[c.t1]), dataIso(row[c.t2]), txt(row[c.m1]), txt(row[c.m2])]; };
+  const c = { setor: jLz >= 0 ? cab.indexOf('local') : -1, geral: cab.indexOf('geral'), area: cab.indexOf('area'), local: jLz >= 0 ? jLz : cab.indexOf('local'), tag: cab.indexOf('tag'), hidrante: cab.indexOf('hidrante'), abrigos: idx('abrigo'), qtd: idx('qnd'), tamanho: idx('tamanho'), t1: testes[0], t2: testes[1], m1: cab.indexOf('mangueira1'), m2: cab.indexOf('mangueira2') };
+  return row => { if ([c.geral, c.area, c.local, c.tag].every(i => row[i] == null || row[i] === '')) return null; return [txt(row[c.geral]), txt(row[c.area]), txt(row[c.local]), txt(row[c.tag]), txt(row[c.hidrante]), txt(row[c.abrigos]), parseInt(row[c.qtd]) || 0, txt(row[c.tamanho]), dataIso(row[c.t1]), dataIso(row[c.t2]), txt(row[c.m1]), txt(row[c.m2]), c.setor >= 0 ? txt(row[c.setor]) : '']; };
 }
 $('#file-import').addEventListener('change', async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;
@@ -1896,6 +1896,7 @@ $('#file-import').addEventListener('change', async e => {
       base.forEach(b => { const k = String(b.tag).trim() + '|' + norm(b.localizacao); if (!porChave.has(k)) porChave.set(k, String(b.n)); const t = String(b.tag).trim(); porTag.set(t, porTag.has(t) && porTag.get(t) !== String(b.n) ? null : String(b.n)); });
       ne.forEach(l => { if (l[0]) return; const t = String(l[6]).trim(); let n = porChave.get(t + '|' + norm(l[5])); if (!n || usados.has(n)) n = porTag.get(t) && !usados.has(porTag.get(t)) ? porTag.get(t) : null; if (!n) { n = idNovoExt(t); if (usados.has(n)) n = n + '_' + hashKey(norm(l[5])); } usados.add(n); l[0] = n; });
     }
+    if (nh) { const ant = new Map(BASE_HID.map(o => [String(o.tag) + '|' + norm(o.local), o])); nh.forEach(l => { const o = ant.get(String(l[3]) + '|' + norm(l[2])); if (!l[4]) l[4] = o?.hidrante || l[3]; if (!l[5]) l[5] = o?.abrigos || ''; }); } // planilha sem as colunas Hidrante/Abrigos: mantém o que já havia
     const ext = ne && ne.length ? ne : BASE_EXT.map(o => EXT_F.map(k => o[k]));
     const hid = nh && nh.length ? nh : BASE_HID.map(o => HID_F.map(k => o[k]));
     toast('Enviando planilha…');
