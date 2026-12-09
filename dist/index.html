@@ -336,7 +336,8 @@ td.nowrap{white-space:nowrap}
 #tab-ext td:nth-child(2),#tab-ext td:nth-child(3),#tab-ext td:nth-child(4),#tab-hid td:nth-child(1),#tab-hid td:nth-child(2),#tab-hid td:nth-child(3){min-width:150px}
 .f-gal{display:grid;grid-template-columns:1fr;gap:12px}
 .cr-just{margin-top:4px;font-size:12.5px;border-left:3px solid var(--warn,#d29922);padding:2px 8px;line-height:1.4}
-.ac-duo{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:16px}@media (max-width:1100px){.ac-duo{grid-template-columns:1fr}}
+.ac-duo{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:16px}.ac-duo.ac-solo{grid-template-columns:1fr!important}
+.pd-locais{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));column-gap:24px}@media (max-width:1100px){.ac-duo{grid-template-columns:1fr}}
 .ac-vivo{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);border:1px solid var(--border);border-radius:999px;padding:4px 10px}
 .ac-vivo i{width:8px;height:8px;border-radius:50%;background:var(--muted)}.ac-vivo.on i{background:#3fb950;box-shadow:0 0 0 3px rgba(63,185,80,.25);animation:acpulse 2s infinite}
 @keyframes acpulse{50%{box-shadow:0 0 0 6px rgba(63,185,80,0)}}
@@ -630,6 +631,7 @@ if (window.SITE_FORA_DO_AR) {
       <button id="nav-inspecao" type="button"><svg class="nv-ic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/></svg><span>Nova inspeção</span></button>
       <button id="nav-invent" type="button"><svg class="nv-ic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6M12 3v3M8 9a4 4 0 0 1 8 0v11a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1z"/><path d="M8 14h8"/></svg><span>Inventário</span></button>
       <button id="nav-acomp" type="button"><svg class="nv-ic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg><span>Acompanhamento</span></button>
+      <button id="nav-pend" type="button"><svg class="nv-ic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>Não inspecionados</span></button>
       <button id="nav-cronograma" type="button"><svg class="nv-ic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg><span>Cronograma</span></button>
       <button id="nav-bi" type="button"><svg class="nv-ic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Indicadores</span></button>
       <button id="nav-acessos" type="button"><svg class="nv-ic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2 20c0-3.5 3-6 7-6s7 2.5 7 6"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M22 20c0-2.7-1.6-4.8-4-5.6"/></svg><span>Pessoas</span></button>
@@ -815,7 +817,7 @@ if (window.SITE_FORA_DO_AR) {
         <div class="panel bi-card"><h2 class="bi-h">Últimas inspeções</h2><p class="bi-note">Atualiza sozinho quando alguém registra uma inspeção.</p><div class="ac-feed" id="ac-feed"></div></div>
       </div>
       <div class="ac-duo">
-        <div class="panel bi-card"><h2 class="bi-h">Quem realizou</h2><p class="bi-note">Inspeções por inspetor no período (toque para filtrar).</p><div id="ac-pessoas" class="ac-bars"></div></div>
+        <div class="panel bi-card" id="ac-quem"><h2 class="bi-h">Quem mais realizou</h2><nav class="subtabs bp-grupos" id="ac-quem-tab"><button type="button" data-q="pessoa">Por inspetor</button><button type="button" data-q="equipe">Por equipe</button></nav><p class="bi-note" id="ac-quem-nota">Inspeções por inspetor no período (toque para filtrar).</p><div id="ac-pessoas" class="ac-bars"></div></div>
         <div class="panel bi-card"><h2 class="bi-h">Onde foi realizado</h2><nav class="subtabs bp-grupos" id="ac-onde"><button type="button" data-o="local" class="ativo">Por local</button><button type="button" data-o="area">Por área</button><button type="button" data-o="areaPl">Por área da planilha</button></nav><p class="bi-note">Itens inspecionados no período / total de itens (barra = % concluído). Toque para filtrar.</p><div id="ac-areas" class="ac-bars"></div></div>
       </div>
       <div class="panel bi-card">
@@ -829,6 +831,21 @@ if (window.SITE_FORA_DO_AR) {
         <div class="table-wrap bi-scroll" style="max-height:60vh;overflow:auto"><table><thead><tr><th>Data / hora</th><th>Item</th><th>Tipo</th><th>Inspetor</th><th>Geral</th><th>Área</th><th>Área da planilha</th><th>Locação</th><th>Local / localização</th><th>Grupo</th><th>Não conformidade</th></tr></thead><tbody id="ac-tb"></tbody></table></div>
         <div class="muted" id="ac-cont" style="font-size:13px"></div>
       </div>
+    </section>
+    <section id="area-pend" class="kpi-group" style="gap:16px" hidden>
+      <div class="section-title"><h2>Não inspecionados</h2>
+        <div class="cr-acoes"><div class="cr-mesnav"><button class="btn small" type="button" id="pd-ant" aria-label="Mês anterior">‹</button><strong id="pd-mes"></strong><button class="btn small" type="button" id="pd-prox" aria-label="Próximo mês">›</button></div></div></div>
+      <nav class="subtabs bp-grupos" id="pd-tipo"><button type="button" data-t="ext" class="ativo">Extintores</button><button type="button" data-t="hid">Hidrantes / mangueiras</button></nav>
+      <div class="toolbar">
+        <div class="field wide"><label for="pd-q">Buscar</label><input id="pd-q" type="text" placeholder="Nº, TAG, local, nº fabricação…"></div>
+        <div class="field"><label for="pd-grupo">Grupo</label><select id="pd-grupo"></select></div>
+        <div class="field"><label for="pd-geral">Geral</label><select id="pd-geral"></select></div>
+        <div class="field"><label for="pd-local">Local</label><select id="pd-local"></select></div>
+      </div>
+      <div class="kpis" id="pd-kpis" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr))"></div>
+      <div class="panel bi-card"><h2 class="bi-h">Onde falta mais</h2><p class="bi-note">Itens sem inspeção por local (toque para filtrar).</p><div id="pd-locais" class="ac-bars pd-locais"></div></div>
+        <div class="panel bi-card"><div class="section-title"><h2 class="bi-h">Lista do que falta</h2><button class="btn small" type="button" id="pd-csv">Copiar CSV</button></div>
+          <div class="table-wrap bi-scroll" style="max-height:65vh;overflow:auto"><table><thead id="pd-th"></thead><tbody id="pd-tb"></tbody></table></div><div class="muted" id="pd-cont" style="font-size:13px"></div></div>
     </section>
     <section id="area-cronograma" class="kpi-group" style="gap:16px" hidden>
       <div class="section-title"><h2 id="cr-titulo">Cronograma</h2>
@@ -1172,7 +1189,10 @@ const S = {
   async excluirPessoa(id) { await this.db.doc('pessoas/' + id).delete(); },
   /* itens incluídos pelas planilhas (não estavam no inventário) */
   ouvirNovos(cb) { if (this.modo === 'local') return cb(lsGet('novos_v1', {})); this.db.collection('novos').onSnapshot(s => { const o = {}; s.docs.forEach(d => o[d.id] = d.data()); cb(o); }, e => console.warn(e)); },
-  async salvarNovo(id, d) { if (this.modo === 'local') { const o = lsGet('novos_v1', {}); o[id] = d; lsSet('novos_v1', o); NOVOS = o; montar(); renderTudo(); return; } await this.db.doc('novos/' + id).set(d); },
+  async salvarNovo(id, d) {
+    if (!pode.incluirEquip()) throw new Error('Só o líder, o supervisor ou o administrador podem incluir novos extintores e hidrantes.');
+    const rep = equipRepetido(d); if (rep) { NOVOS_RECUSADOS.push(rep); return false; }
+    if (this.modo === 'local') { const o = lsGet('novos_v1', {}); o[id] = d; lsSet('novos_v1', o); NOVOS = o; montar(); renderTudo(); return; } await this.db.doc('novos/' + id).set(d); },
   /* distribuição de planilhas (entregas por equipe) */
   ouvirEntregas(cb) { if (this.modo === 'local') return cb(lsGet('entregas_v1', {})); this.db.collection('entregas').onSnapshot(s => { const o = {}; s.docs.forEach(d => o[d.id] = d.data()); cb(o); }, e => console.warn(e)); },
   async salvarEntrega(id, d) { if (this.modo === 'local') { const o = lsGet('entregas_v1', {}); o[id] = d; lsSet('entregas_v1', o); ENTREGAS = o; renderPlanilhas(); atualizarAreas(); return; } await this.db.doc('entregas/' + id).set(d); },
@@ -1198,6 +1218,19 @@ const HID_F = ['geral', 'area', 'local', 'tag', 'hidrante', 'abrigos', 'qtdMang'
 const toObj = (row, f) => Object.fromEntries(f.map((k, i) => [k, row[i]]));
 let BASE_EXT = SEED.ext.map(r => toObj(r, EXT_F)), BASE_HID = SEED.hid.map(r => toObj(r, HID_F)), BASE_EM = '';
 let NOVOS = {};
+/* mesmo Nº no mesmo local = repetido (Nº igual em salas diferentes é permitido, ex.: 111/01 da Sala A e da Sala B) */
+const NOVOS_RECUSADOS = [];
+const chaveUnicaExt = (tag, local) => String(tag ?? '').trim().toLowerCase() + '|' + norm(local);
+function equipRepetido(d) {
+  if (d.tipo === 'ext') { const k = chaveUnicaExt(d.tag, d.local); const x = [...BASE_EXT, ...TODOS_EXT].find(i => chaveUnicaExt(i.tag, i.local) === k); return x ? `Extintor ${d.tag} já existe em ${x.local}` : null; }
+  if (d.tipo === 'hid') { const k = String(d.tag ?? '').trim() + '|' + norm(d.local); const x = [...BASE_HID, ...TODOS_HID].find(i => String(i.tag).trim() + '|' + norm(i.local) === k); return x ? `Hidrante TAG ${d.tag} já existe em ${x.local}` : null; }
+  return null;
+}
+function avisarRecusados() { if (!NOVOS_RECUSADOS.length) return; const l = NOVOS_RECUSADOS.splice(0); toast(`${nBR(l.length)} item(ns) não incluído(s) por já existir no mesmo local: ${l.slice(0, 3).join('; ')}${l.length > 3 ? '…' : ''}`); }
+/* rótulo que diferencia Nº repetido em salas diferentes (111/01 · Sala A) */
+let TAGS_REP = new Set();
+function salaExt(it) { const m = /\dS([A-Z])\b/i.exec(String(it.cod || '')); if (m) return 'Sala ' + m[1].toUpperCase(); const s = /Sala [A-Z]\b/i.exec(it.local || ''); return s ? s[0] : (it.local || ''); }
+const rotuloExt = it => TAGS_REP.has(String(it.tag).trim()) ? `${it.tag} · ${salaExt(it)}` : String(it.tag);
 const idNovoExt = tag => 'N' + String(tag).replace(/[^\w]/g, '_');
 let AJ = { ext: {}, hid: {} };
 let EXT = [], HID = [];
@@ -1239,6 +1272,7 @@ function montar() {
   const novosH = NOVOS_N.filter(x => x.tipo === 'hid').map(x => ({ geral: x.geral || '', area: x.area || '', local: x.local || '', tag: x.tag, hidrante: '', abrigos: x.abrigos || '', qtdMang: x.qtdMang ?? '', tamanho: '', teste1: x.teste1 || '', teste2: x.teste2 || '', m1: '', m2: '', _novo: x.grupo || '' })).filter(x => !BASE_HID.some(b => chaveHid(b) === chaveHid(x)));
   EXT = [...BASE_EXT, ...novosE].map(b => { const a = AJ.ext[String(b.n)]; const it = { ...b }; if (vale(a)) { ['recarga', 'teste', 'fab', 'tipo', 'unidade', 'areaPl', 'local', 'localizacao'].forEach(f => { if (a[f]) it[f] = a[f]; }); if (a.retirado) { it._retirado = a.retirado; it._retMotivo = a.retiradoMotivo || ''; } } return it; });
   HID = [...BASE_HID, ...novosH].map((b, i) => { const it = { ...b, _idx: i, _key: chaveHid(b), _local0: b.local }; const a = AJ.hid[it._key]; if (vale(a)) { ['teste1', 'teste2', 'm1', 'm2', 'fab1', 'fab2', 'local'].forEach(f => { if (a[f]) it[f] = a[f]; }); if (a.retirado) { it._retirado = a.retirado; it._retMotivo = a.retiradoMotivo || ''; } } return it; });
+  { const c = {}; EXT.forEach(i => { const t = String(i.tag).trim(); c[t] = (c[t] || 0) + 1; }); TAGS_REP = new Set(Object.keys(c).filter(t => c[t] > 1)); }
   EXT.forEach(it => { it._status = statusExt(it); it._grupo = SEED.gExt[it.n] || it._novo || ''; });
   HID.forEach(it => { [1, 2].forEach(k => { const st = statusData(vencMang(it['teste' + k])); if (st) it['m' + k] = st; }); it._status = statusHid(it); it._grupo = SEED.gHid[String(it.tag) + '|' + norm(it._local0 ?? it.local)] || it._novo || ''; });
   { const gc = {}; EXT.forEach(i => { if (i._grupo && i.cod) { const o = gc[i.cod] = gc[i.cod] || {}; o[i._grupo] = (o[i._grupo] || 0) + 1; } });
@@ -1316,20 +1350,27 @@ const PERMISSOES = [
   { k: 'verCadastro', t: 'Consultar o cadastro de pessoas' },
   { k: 'verTodasAreas', t: 'Ver todas as áreas (sem restrição por grupo atribuído)' },
   { k: 'cadastrar', t: 'Cadastrar pessoas e criar/editar perfis', editor: true },
-  { k: 'inventario', t: 'Atualizar o inventário (planilha mestre)', editor: true }
+  { k: 'inventario', t: 'Atualizar o inventário (planilha mestre)', editor: true },
+  { k: 'incluirEquip', t: 'Incluir novos extintores e hidrantes (pelas planilhas)' },
+  { k: 'verRanking', t: 'Ver quem mais inspecionou (ranking por inspetor)' },
+  { k: 'verRankingEquipe', t: 'Ver a equipe que mais inspecionou (ranking por equipe)' }
 ];
+/* permissões criadas depois: entram nos perfis-base já salvos no banco */
+const NOVAS_PERMS = { incluirEquip: ['supervisor', 'lider'], verRanking: ['supervisor'], verRankingEquipe: ['supervisor', 'lider'] };
 const TODAS_PERMS = PERMISSOES.map(p => p.k);
 const PERFIS_PADRAO = {
   admin: { nome: 'Administrador', perms: TODAS_PERMS, ordem: 0, fixo: true },
-  supervisor: { nome: 'Supervisor', perms: ['verIndicadores', 'inspecionar', 'importarCampo', 'verEquipe', 'atualizarTarefas', 'planejar', 'verCadastro', 'verTodasAreas'], ordem: 1 },
-  lider: { nome: 'BC Líder', perms: ['verIndicadores', 'inspecionar', 'importarCampo', 'verEquipe', 'atualizarTarefas', 'programar'], ordem: 2 },
+  supervisor: { nome: 'Supervisor', perms: ['verIndicadores', 'inspecionar', 'importarCampo', 'verEquipe', 'atualizarTarefas', 'planejar', 'verCadastro', 'verTodasAreas', 'incluirEquip', 'verRanking', 'verRankingEquipe'], ordem: 1 },
+  lider: { nome: 'BC Líder', perms: ['verIndicadores', 'inspecionar', 'importarCampo', 'verEquipe', 'atualizarTarefas', 'programar', 'incluirEquip', 'verRankingEquipe'], ordem: 2 },
   inspetor: { nome: 'BC Básico', perms: ['verIndicadores', 'inspecionar'], ordem: 3 },
   visualizador: { nome: 'Visualizador', perms: ['verIndicadores'], ordem: 99, padrao: true }
 };
 function perfisTodos() {
   const o = {};
   Object.entries(PERFIS_PADRAO).forEach(([k, v]) => o[k] = { ...v, id: k, base: true });
-  Object.entries(PERFIS_DEF).forEach(([k, v]) => { if (v && v.excluido) { if (!o[k]?.base) delete o[k]; return; } o[k] = { ...(o[k] || {}), ...v, id: k, base: !!o[k]?.base }; });
+  Object.entries(PERFIS_DEF).forEach(([k, v]) => { if (v && v.excluido) { if (!o[k]?.base) delete o[k]; return; }
+    if (v && v.perms && !v.permsV) v = { ...v, perms: [...v.perms, ...Object.keys(NOVAS_PERMS).filter(p => NOVAS_PERMS[p].includes(k) && !v.perms.includes(p))] };
+    o[k] = { ...(o[k] || {}), ...v, id: k, base: !!o[k]?.base }; });
   o.admin.perms = TODAS_PERMS; o.admin.fixo = true;
   return o;
 }
@@ -1388,12 +1429,13 @@ function aplicarPapel() {
 /* ---------- navegação ---------- */
 function irPara(area) {
   if (area !== 'inspecao' && document.body.classList.contains('foco')) sairFoco();
-  ['painel', 'inspecao', 'invent', 'acomp', 'cronograma', 'bi', 'acessos'].forEach(a => { $('#nav-' + a).classList.toggle('ativo', a === area); $('#area-' + a).hidden = a !== area; });
+  ['painel', 'inspecao', 'invent', 'acomp', 'pend', 'cronograma', 'bi', 'acessos'].forEach(a => { $('#nav-' + a).classList.toggle('ativo', a === area); $('#area-' + a).hidden = a !== area; });
   if (area === 'inspecao') renderFinder();
   if (area === 'acessos') renderAcessos();
   if (area === 'bi') renderBI();
   if (area === 'cronograma') renderCronograma();
   if (area === 'acomp') abrirAcomp();
+  if (area === 'pend') renderPend();
   if (area === 'invent') abrirInv();
   if (area === 'painel') renderTudo();
 }
@@ -1403,6 +1445,56 @@ $('#nav-acessos').onclick = () => irPara('acessos');
 $('#nav-bi').onclick = () => irPara('bi');
 $('#nav-cronograma').onclick = () => irPara('cronograma');
 $('#nav-acomp').onclick = () => irPara('acomp');
+$('#nav-pend').onclick = () => irPara('pend');
+/* ---------- Não inspecionados (extintores e hidrantes/mangueiras sem inspeção no mês) ---------- */
+const PD = { ym: null, t: 'ext', localSel: '', lista: [] };
+function renderPend() {
+  if ($('#area-pend').hidden) return;
+  PD.ym = PD.ym || ymAtual();
+  const nm = nomeMesYm(PD.ym); $('#pd-mes').textContent = nm.charAt(0).toUpperCase() + nm.slice(1); $('#pd-prox').disabled = PD.ym >= ymAtual();
+  const feitos = PD.ym === ymAtual() ? { ...(MES_TODOS[PD.ym] || {}), ...BI.mes } : (MES_TODOS[PD.ym] || {});
+  const ar = areasVisiveis(), okG = g => !ar || ar.grupos.includes(g), t = PD.t;
+  $('#pd-tipo').querySelectorAll('button').forEach(b => b.classList.toggle('ativo', b.dataset.t === t));
+  const todos = (t === 'ext' ? TODOS_EXT : TODOS_HID).filter(i => !i._retirado && okG(i._grupo));
+  const falta0 = todos.filter(i => !feitos[chaveMesItem(t, i)]);
+  const ord = a => [...new Set(a.filter(Boolean))].sort((x, y) => String(x).localeCompare(String(y), 'pt-BR', { numeric: true }));
+  const sG = $('#pd-grupo'), sGe = $('#pd-geral'), sLo = $('#pd-local'), q = norm($('#pd-q').value);
+  const loc = i => t === 'ext' ? (i.local || '') : (i.setor || i.area || '');
+  opts(sG, ord(falta0.map(i => i._grupo)), 'Todos'); sG.querySelectorAll('option').forEach(o => { if (o.value) o.textContent = 'Grupo ' + o.value; });
+  const f1 = falta0.filter(i => !sG.value || i._grupo === sG.value); opts(sGe, ord(f1.map(i => i.geral)), 'Todos');
+  const f2 = f1.filter(i => !sGe.value || i.geral === sGe.value); opts(sLo, ord(f2.map(loc)), 'Todos'); if (PD.localSel) { sLo.value = PD.localSel; PD.localSel = ''; }
+  const busca = i => !q || norm(t === 'ext' ? [i.tag, rotuloExt(i), i.tipo, i.fab, i.local, i.localizacao, i.area, i.cod].join(' ') : ['tag ' + i.tag, i.area, i.setor, i.local, i.geral, i.fab1, i.fab2].join(' ')).includes(q);
+  const L = f2.filter(i => (!sLo.value || loc(i) === sLo.value) && busca(i)).sort((a, b) => loc(a).localeCompare(loc(b), 'pt-BR') || String(a.tag).localeCompare(String(b.tag), 'pt-BR', { numeric: true }));
+  const base = todos.filter(i => (!sG.value || i._grupo === sG.value) && (!sGe.value || i.geral === sGe.value) && (!sLo.value || loc(i) === sLo.value));
+  const pct = base.length ? Math.round((base.length - L.length) / base.length * 100) : 0, nV = L.filter(i => i._status === 'Vencido').length;
+  const nMang = t === 'hid' ? L.reduce((s, i) => s + (+i.qtdMang || 0), 0) : 0;
+  $('#pd-kpis').innerHTML = kpiStatic([
+    { s: 'Vencido', l: t === 'ext' ? 'Extintores sem inspeção' : 'Hidrantes sem inspeção', v: nBR(L.length), sub: t === 'hid' ? `${nBR(nMang)} mangueira(s) nesses abrigos` : `de ${nBR(base.length)} no filtro` },
+    { s: 'Liberado', l: 'Já inspecionados', v: pct + '%', sub: `${nBR(base.length - L.length)} de ${nBR(base.length)}` },
+    { s: 'Dez', l: t === 'ext' ? 'Pendentes e vencidos' : 'Pendentes com mangueira vencida', v: nBR(nV), sub: t === 'ext' ? 'recarga ou teste vencido' : 'teste hidrostático vencido' }]);
+  $('#pd-th').innerHTML = t === 'ext' ? '<tr><th>Nº</th><th>Tipo</th><th>Nº fabricação</th><th>Local</th><th>Localização</th><th>Grupo</th><th>Situação</th><th>Última inspeção</th></tr>' : '<tr><th>TAG</th><th>Local</th><th>Localização</th><th>Mangueiras</th><th>Nº das mangueiras</th><th>Grupo</th><th>Situação</th><th>Última inspeção</th></tr>';
+  const ult = i => { const d = ULT_INSP[chaveMesItem(t, i)]; return d ? fmt(String(d).slice(0, 10)) : 'nunca'; };
+  const mostra = L.slice(0, 500);
+  $('#pd-tb').innerHTML = mostra.length ? mostra.map(i => t === 'ext'
+    ? `<tr><td class="num nowrap"><strong>${esc(rotuloExt(i))}</strong></td><td class="nowrap">${esc(i.tipo)}</td><td class="num">${esc(i.fab || '—')}</td><td>${esc(i.local)}</td><td>${esc(i.localizacao)}</td><td>${esc(i._grupo || '—')}</td><td>${badge(i._status)}</td><td class="num nowrap">${ult(i)}</td></tr>`
+    : `<tr><td class="num nowrap"><strong>TAG ${esc(i.tag)}</strong></td><td>${esc(i.setor || i.area)}</td><td>${esc(i.local)}</td><td class="num">${esc(i.qtdMang || 0)}</td><td class="num">${esc([i.fab1, i.fab2].filter(Boolean).join(' / ') || '—')}</td><td>${esc(i._grupo || '—')}</td><td>${badge(i._status)}</td><td class="num nowrap">${ult(i)}</td></tr>`).join('')
+    : `<tr><td colspan="8" class="muted">Tudo inspecionado neste filtro. 👏</td></tr>`;
+  $('#pd-cont').textContent = L.length > mostra.length ? `Mostrando ${nBR(mostra.length)} de ${nBR(L.length)} — use os filtros ou o CSV para ver todos.` : `${nBR(L.length)} item(ns).`;
+  const cLoc = {}; L.forEach(i => { const k = loc(i) || '—'; cLoc[k] = (cLoc[k] || 0) + 1; });
+  const rows = Object.entries(cLoc).sort((a, b) => b[1] - a[1]).slice(0, 16), mx = Math.max(1, ...rows.map(r => r[1]));
+  $('#pd-locais').innerHTML = rows.length ? rows.map(([k, v]) => `<button type="button" class="ac-bar${sLo.value === k ? ' on' : ''}" data-k="${esc(k)}"><span class="nm">${esc(k)}</span><span class="tr"><span class="fl" style="width:${Math.round(v / mx * 100)}%;background:var(--crit)"></span></span><span class="vl">${nBR(v)}</span></button>`).join('') : '<p class="muted">Nada pendente.</p>';
+  $('#pd-locais').querySelectorAll('.ac-bar').forEach(b => b.onclick = () => { sLo.value = sLo.value === b.dataset.k ? '' : b.dataset.k; renderPend(); });
+  PD.lista = L;
+}
+$('#pd-ant').onclick = () => { const [y, m] = (PD.ym || ymAtual()).split('-').map(Number); const d = new Date(y, m - 2, 1); PD.ym = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); renderPend(); };
+$('#pd-prox').onclick = () => { const [y, m] = (PD.ym || ymAtual()).split('-').map(Number); const d = new Date(y, m, 1); PD.ym = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); renderPend(); };
+$('#pd-tipo').querySelectorAll('button').forEach(b => b.onclick = () => { PD.t = b.dataset.t; ['#pd-grupo', '#pd-geral', '#pd-local'].forEach(id => $(id).value = ''); renderPend(); });
+['#pd-grupo', '#pd-geral', '#pd-local'].forEach(id => $(id).onchange = renderPend);
+$('#pd-q').oninput = renderPend;
+$('#pd-csv').onclick = () => { const t = PD.t, L = PD.lista; copiar((t === 'ext'
+  ? [['Nº', 'Tipo', 'Nº fabricação', 'Geral', 'Área', 'Local', 'Localização', 'Grupo', 'Situação', 'Última inspeção'], ...L.map(i => [rotuloExt(i), i.tipo, i.fab, i.geral, i.area, i.local, i.localizacao, i._grupo, i._status, ULT_INSP[chaveMesItem('ext', i)] || ''])]
+  : [['TAG', 'Geral', 'Área', 'Local', 'Localização', 'Mangueiras', 'Nº mangueira 1', 'Nº mangueira 2', 'Grupo', 'Situação', 'Última inspeção'], ...L.map(i => [i.tag, i.geral, i.area, i.setor, i.local, i.qtdMang, i.fab1, i.fab2, i._grupo, i._status, ULT_INSP[chaveMesItem('hid', i)] || ''])]
+  ).map(x => x.map(csvCell).join(';')).join('\n')); };
 $('#nav-invent').onclick = () => irPara('invent');
 function abaPainel(t) {
   document.querySelectorAll('#subtabs-painel button').forEach(b => b.classList.toggle('ativo', b.dataset.tab === t));
@@ -1691,7 +1783,7 @@ function renderResultados() {
   const nV = l.filter(i => i._status === 'Vencido').length, nF = l.filter(feitoMes).length;
   const selK = selecionado ? chaveItem(selecionado) : null;
   el.innerHTML = mostra.map(i => {
-    const t = modoInsp === 'ext' ? (grade ? esc(i.tag) : esc(i.tag)) : `TAG ${esc(i.tag)}`;
+    const t = modoInsp === 'ext' ? esc(rotuloExt(i)) : `TAG ${esc(i.tag)}`;
     const s = modoInsp === 'ext' ? (grade ? esc(i.tipo) : `${esc(i.tipo)} · ${esc(i.local)}`) : (grade ? esc(i.setor ? i.setor + ' · ' + i.local : i.local) : `${esc(i.setor || i.area)} · ${esc(i.local)}`);
     const mi = mensalItem(kMes(i)), fe = feitoMes(i);
     const tags = [i._status === 'Vencido' ? '<i class="tg tg-v">✕ Vencido</i>' : i._status === 'Atenção' ? '<i class="tg tg-a">! Atenção</i>' : '', fe ? '<i class="tg tg-ok">✓ Mês</i>' : mi.st === 'Vencida' ? '<i class="tg tg-iv">⏰ Inspeção</i>' : ''].filter(Boolean).join('');
@@ -1828,7 +1920,7 @@ async function salvarInspecao(btn, aviso, montarReg, posSalvar) {
 function formExt(el, it) {
   const co2 = /^co2/i.test(it.tipo || '');
   el.innerHTML = `<div class="item-card">
-    <div class="item-head"><div><div class="muted">Extintor${it._grupo ? ' · Grupo ' + esc(it._grupo) : ''}</div><h2 class="num">${esc(it.tag)} · ${esc(it.tipo)}</h2></div><div style="display:flex;gap:8px;align-items:center"><span title="${esc(tipEx(it))}">${badge(it._status)}</span></div></div>
+    <div class="item-head"><div><div class="muted">Extintor${it._grupo ? ' · Grupo ' + esc(it._grupo) : ''}</div><h2 class="num">${esc(rotuloExt(it))} · ${esc(it.tipo)}</h2></div><div style="display:flex;gap:8px;align-items:center"><span title="${esc(tipEx(it))}">${badge(it._status)}</span></div></div>
     <dl class="facts" style="margin:0"><div><dt>Localização</dt><dd>${esc(it.localizacao)}</dd></div><div><dt>Local</dt><dd>${esc(it.local)}</dd></div><div><dt>Unidade</dt><dd>${esc(unidadeExt(it))}</dd></div><div><dt>Área da planilha</dt><dd>${esc(areaPlanilha(it) || '—')}</dd></div><div><dt>Nº Fabricação</dt><dd class="num">${esc(it.fab)}</dd></div><div><dt>Última recarga</dt><dd class="num">${fmtM(it.recarga)}</dd></div><div><dt>Último teste hidrostático</dt><dd class="num">${fmtM(it.teste)}</dd></div></dl>
     ${geoHtml('ext', it)}${btnAltLoc()}
     <hr class="divider">
@@ -2111,6 +2203,12 @@ async function abrirPessoa(id, base, aoSalvar) {
 
 /* ---------- importação de planilha (administrador) ---------- */
 $('#btn-importar').onclick = () => $('#file-import').click();
+function avisoRepetidos(rep) {
+  const bg = modalBase(`<div class="section-title"><h2 style="font-size:18px;margin:0">Planilha não importada: Nº repetido</h2><button class="btn small" type="button" id="rp-x">Fechar</button></div>
+    <p class="muted" style="margin:0">Estes equipamentos aparecem mais de uma vez com o mesmo Nº no mesmo local. Corrija na planilha (ex.: o segundo vira o próximo Nº) e importe de novo. Nº igual em salas diferentes é permitido.</p>
+    <ul style="margin:0;padding-left:20px;max-height:45vh;overflow:auto">${rep.map(t => `<li>${esc(t)}</li>`).join('')}</ul>`);
+  bg.querySelector('#rp-x').onclick = () => bg.remove();
+}
 function carregarSheetJS() {
   return new Promise((ok, err) => {
     if (window.XLSX) return ok();
@@ -2164,6 +2262,9 @@ $('#file-import').addEventListener('change', async e => {
       else if (k.includes('hidrante')) nh = lerAba(wb.Sheets[nm], parserHid) || nh;
     });
     if (!ne && !nh) throw new Error('Não encontrei as abas "Inventário - Extintor" ou "Inventário - Hidrantes" nesta planilha.');
+    { const vis = new Map(), rep = []; (ne || []).forEach(l => { const k = chaveUnicaExt(l[6], l[4]); if (vis.has(k)) rep.push(`${l[6]} (${l[4]})`); else vis.set(k, 1); });
+      const vh = new Set(); (nh || []).forEach(l => { const k = String(l[3]).trim() + '|' + norm(l[2]); if (vh.has(k)) rep.push(`Hidrante TAG ${l[3]} (${l[2]})`); else vh.add(k); });
+      if (rep.length) { avisoRepetidos(rep); return; } }
     if (ne && ne.some(l => !l[0])) { // liga cada extintor ao Nº interno já existente (inspeções, grupos e ajustes continuam valendo)
       const base = [...BASE_EXT, ...SEED.ext.map(r => toObj(r, EXT_F))], porChave = new Map(), porTag = new Map(), usados = new Set();
       base.forEach(b => { const k = String(b.tag).trim() + '|' + norm(b.localizacao); if (!porChave.has(k)) porChave.set(k, String(b.n)); const t = String(b.tag).trim(); porTag.set(t, porTag.has(t) && porTag.get(t) !== String(b.n) ? null : String(b.n)); });
@@ -3048,13 +3149,14 @@ function iniciarBI() {
     BI.mes = o; mesIni = true; renderBI(); renderCronograma();
     /* atualização ao vivo: outro inspetor salvou — a lista e o progresso mudam na hora para todos */
     if (!$('#area-inspecao').hidden) renderResultados();
+    renderPend();
     if (novos.length) {
       const nome = k => { const t = k[0] === 'e' ? 'ext' : 'hid', id = k.slice(2); const it = t === 'ext' ? ALL_EXT.find(x => String(x.n) === id) : HID.find(x => x._key === id); return it ? (t === 'ext' ? 'Extintor ' + it.tag : 'Hidrante TAG ' + it.tag) : null; };
       const n1 = nome(novos[0]); toast(novos.length === 1 && n1 ? `🔄 ${n1} acabou de ser inspecionado pela equipe.` : `🔄 ${nBR(novos.length)} equipamentos acabaram de ser inspecionados pela equipe.`);
     }
   });
   S.ouvirMes(ymAnterior(), o => { BI.mesAnt = o; renderBI(); });
-  S.ouvirMesTodos((o, pm) => { ULT_INSP = o; MES_TODOS = pm || {}; renderBI(); renderExtTabela(); renderHidTabela(); if (!$('#area-invent').hidden) try { renderInv(); } catch (e) { console.warn(e); } });
+  S.ouvirMesTodos((o, pm) => { ULT_INSP = o; MES_TODOS = pm || {}; renderBI(); renderExtTabela(); renderHidTabela(); if (!$('#area-invent').hidden) try { renderInv(); } catch (e) { console.warn(e); } renderPend(); });
   S.ouvirPlano(ymAtual(), o => { BI.plano = o; if (!BI.editando) renderBI(); if (!CR.editor) renderCronograma(); });
 }
 
@@ -3645,7 +3747,7 @@ function abrirGerarPlanilhas() {
           nv.disabled = true; nv.textContent = 'Incluindo…';
           try {
             for (const x of r.naoDados) { const { _sheet, ...d } = x; const id = x.tipo === 'ext' ? 'e_' + idNovoExt(x.tag) + '_' + hashKey(norm(x.localizacao)) : 'h_' + hashKey(x.tag + '|' + norm(x.local)); await S.salvarNovo(id, { ...d, origem: f.name, em: new Date().toISOString(), por: meuId() }); }
-            nv.textContent = 'Incluídos ✓'; toast(r.naoDados.length + ' itens incluídos no sistema.');
+            nv.textContent = 'Incluídos ✓'; toast(r.naoDados.length + ' itens incluídos no sistema.'); avisarRecusados();
             const g = document.createElement('button'); g.className = 'btn small primary'; g.type = 'button'; g.textContent = 'Gerar de novo'; g.onclick = () => um(f, box); nv.parentNode.appendChild(g);
           } catch (e) { nv.disabled = false; nv.textContent = 'Incluir no sistema'; toast('Não foi possível incluir. Verifique seu acesso à página.'); }
         };
@@ -3806,6 +3908,7 @@ function abrirAtualizarInventario() {
       for (const i of sel('nov')) { const { id, d } = R._nov[i]; await S.salvarNovo(id, { ...d, origem: arq, em: new Date().toISOString(), por: meuId() }); av.textContent = `Gravando… ${++n} de ${tot}`; }
       for (const i of sel('sai')) { const s = R._sai[i]; await gravarRetirada(s.tipo, s.chave, s.it, true, 'Não consta na planilha do mês', arq); av.textContent = `Gravando… ${++n} de ${tot}`; }
       for (const i of sel('vol')) { const v = R._vol[i]; await gravarRetirada(v.tipo, v.chave, v.it, false, 'Voltou na planilha do mês', arq); av.textContent = `Gravando… ${++n} de ${tot}`; }
+      avisarRecusados();
       montar(); renderTudo(); try { renderBI(); renderCronograma(); } catch (e) {}
       toast(`Inventário atualizado: ${nBR(porItem.size)} item(ns) com dados novos, ${nBR(sel('nov').length)} incluído(s), ${nBR(sel('sai').length)} retirado(s), ${nBR(sel('vol').length)} de volta.`);
       bg.remove();
@@ -3831,6 +3934,7 @@ function linhasAcomp() {
       linhas.push({ t, it, reg: r, data: d.slice(0, 10), hora: imp ? '' : new Date(d).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }), ts: d, imp,
         item: t === 'ext' ? it.tag : 'TAG ' + it.tag, tipo: t === 'ext' ? (it.tipo || '') : (it.qtdMang || 0) + ' mangueira(s)', fab: t === 'ext' ? (it.fab || '') : [it.fab1, it.fab2].filter(Boolean).join(' / '),
         inspetor: (r.pessoa && PESSOAS[r.pessoa]?.nome) || r.inspetor || pessoaDaConta(r.por)?.nome || CR.nomes[r.por]?.name || 'Não informado',
+        equipe: (r.pessoa && PESSOAS[r.pessoa]?.equipe) || pessoaDaConta(r.por)?.equipe || '',
         geral: it.geral || '', area: it.area || '', local: it.local || '', areaPl: t === 'ext' ? areaPlanilha(it) : '', loc: t === 'ext' ? (it.cod || it.local || '') : (it.local || ''), onde: t === 'ext' ? [it.local, it.localizacao].filter(Boolean).join(' · ') : (it.area || ''), grupo: it._grupo || '',
         nc: [ncs.join(', '), r.nc || ''].filter(Boolean).join(' — '), temNC: !!(ncs.length || r.nc) });
     });
@@ -3855,6 +3959,9 @@ function renderAcomp() {
   // filtros encadeados
   const ord = a => [...new Set(a.filter(Boolean))].sort((x, y) => x.localeCompare(y, 'pt-BR', { numeric: true }));
   const sI = $('#ac-insp'), sG = $('#ac-grupo'), sGe = $('#ac-geral'), sA = $('#ac-area'), sL = $('#ac-loc'), sLo = $('#ac-local');
+  const vRP = pode.verRanking(), vRE = vRP || pode.verRankingEquipe(); /* BC básico e visualizador não veem ranking; líder só por equipe */
+  sI.closest('.field').hidden = !vRP; if (!vRP) sI.value = '';
+  $('#ac-quem').hidden = !vRE; $('#ac-quem').parentNode.classList.toggle('ac-solo', !vRE);
   opts(sI, ord(base.map(l => l.inspetor)), 'Todos'); opts(sG, ord(base.map(l => l.grupo)), 'Todos');
   sG.querySelectorAll('option').forEach(o => { if (o.value) o.textContent = 'Grupo ' + o.value; });
   const b1 = base.filter(l => (!sG.value || l.grupo === sG.value)); opts(sGe, ord(b1.map(l => l.geral)), 'Todos');
@@ -3885,8 +3992,12 @@ function renderAcomp() {
   // barras por pessoa e por área
   const barras = (el, rows, onClick) => { const mx = Math.max(1, ...rows.map(r => r.v)); el.innerHTML = rows.length ? rows.map(r => `<button type="button" class="ac-bar${r.on ? ' on' : ''}" data-k="${esc(r.k)}"><span class="nm">${esc(r.k)}</span><span class="tr"><span class="fl" style="width:${r.tot ? Math.min(100, r.v / r.tot * 100) : r.v / mx * 100}%"></span></span><span class="vl">${nBR(r.v)}${r.tot ? '<small> / ' + nBR(r.tot) + '</small>' : ''}</span></button>`).join('') : '<div class="bi-empty">Sem dados no período.</div>'; el.querySelectorAll('[data-k]').forEach(b => b.onclick = () => onClick(b.dataset.k)); };
   const cont = (arr, f) => { const o = {}; arr.forEach(x => { const k = f(x); if (k) o[k] = (o[k] || 0) + 1; }); return o; };
-  const pP = cont(L, l => l.inspetor);
-  barras($('#ac-pessoas'), Object.entries(pP).sort((a, b) => b[1] - a[1]).map(([k, v]) => ({ k, v, on: sI.value === k })), k => { sI.value = sI.value === k ? '' : k; renderAcomp(); });
+  const quem = vRP ? (AC.quem || 'pessoa') : 'equipe';
+  $('#ac-quem-tab').hidden = !vRP; $('#ac-quem-tab').querySelectorAll('button').forEach(b => { b.classList.toggle('ativo', b.dataset.q === quem); b.onclick = () => { AC.quem = b.dataset.q; renderAcomp(); }; });
+  $('#ac-quem-nota').textContent = quem === 'pessoa' ? 'Inspeções por inspetor no período (toque para filtrar).' : 'Inspeções por equipe no período.';
+  if (!vRE) $('#ac-pessoas').innerHTML = '';
+  else if (quem === 'pessoa') { const pP = cont(L, l => l.inspetor); barras($('#ac-pessoas'), Object.entries(pP).sort((a, b) => b[1] - a[1]).map(([k, v]) => ({ k, v, on: sI.value === k })), k => { sI.value = sI.value === k ? '' : k; renderAcomp(); }); }
+  else { const pE = cont(L, l => l.equipe || 'Sem equipe'); barras($('#ac-pessoas'), Object.entries(pE).sort((a, b) => b[1] - a[1]).map(([k, v]) => ({ k, v, on: false })), () => {}); }
   const onde = AC.onde || 'local', chO = { local: x => x.local, area: x => x.area, areaPl: x => x.areaPl }[onde];
   $('#ac-onde').querySelectorAll('button').forEach(b => b.classList.toggle('ativo', b.dataset.o === onde));
   const totA = cont(itensF.map(x => ({ local: x.i.local, area: x.i.area, areaPl: x.t === 'ext' ? areaPlanilha(x.i) : '' })), chO), feitosA = {}, vistoU = new Set();
@@ -4439,6 +4550,7 @@ function analisarPlanilhaCampo(wb, arquivo, opc = {}) {
 // inclui no inventário os itens que vieram na planilha e não estavam no sistema, e junta as inspeções deles
 async function incluirPendentes(res) {
   for (const [id, d] of Object.entries(res.novos || {})) { if (!NOVOS[id]) await S.salvarNovo(id, { ...d, origem: res.arquivo, em: new Date().toISOString(), por: meuId() }); }
+  avisarRecusados();
   (res.pendentes || []).forEach(p => { res.registros.push({ tipo: p.tipo, chave: p.chave, reg: p.reg }); (res.meses[p.ym] = res.meses[p.ym] || {})[p.mesKey] = p.data; });
   res.pendentes = [];
 }
@@ -4642,7 +4754,7 @@ function renderPerfisEditor() {
         if (acao === 'salvar') {
           const nome = card.querySelector('.pf-nome').value.trim(); if (!nome) { aviso.textContent = 'Dê um nome ao perfil.'; b.disabled = false; return; }
           if (perfisIds().some(o => o !== id && perfilDe(o).nome.toLowerCase() === nome.toLowerCase())) { aviso.textContent = 'Já existe um perfil com esse nome.'; b.disabled = false; return; }
-          await S.salvarPerfilDef(id, { nome, perms: [...card.querySelectorAll('.pf-perm input:checked')].map(i => i.value), ordem: p.ordem ?? 50 });
+          await S.salvarPerfilDef(id, { nome, perms: [...card.querySelectorAll('.pf-perm input:checked')].map(i => i.value), ordem: p.ordem ?? 50, permsV: 2 });
           toast('Perfil salvo.');
         } else if (acao === 'restaurar') { await S.excluirPerfilDef(id); toast('Perfil restaurado ao padrão.'); }
         else if (acao === 'excluir') {
@@ -4666,7 +4778,7 @@ $('#pf-novo').onclick = () => {
     if (!nome) { bg.querySelector('#pn-aviso').textContent = 'Dê um nome ao perfil.'; return; }
     if (perfisIds().some(o => perfilDe(o).nome.toLowerCase() === nome.toLowerCase())) { bg.querySelector('#pn-aviso').textContent = 'Já existe um perfil com esse nome.'; return; }
     const id = 'pf' + Date.now().toString(36);
-    try { await S.salvarPerfilDef(id, { nome, perms: base ? [...perfilDe(base).perms] : [], ordem: 10 + perfisIds().length }); bg.remove(); toast('Perfil criado. Ajuste as permissões e salve.'); }
+    try { await S.salvarPerfilDef(id, { nome, perms: base ? [...perfilDe(base).perms] : [], ordem: 10 + perfisIds().length, permsV: 2 }); bg.remove(); toast('Perfil criado. Ajuste as permissões e salve.'); }
     catch (e) { bg.querySelector('#pn-aviso').textContent = 'Não foi possível criar. Só Editores da página podem criar perfis.'; }
   };
 };
