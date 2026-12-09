@@ -588,6 +588,7 @@ body.foco:not(.foco-filtros) .finder > .field:has(#f-grupo),body.foco:not(.foco-
       <div class="user-tools">
         <div class="ut-lbl">Ferramentas</div>
         <button id="btn-importar" class="btn small ut-btn" type="button" title="Reimportar planilha de inventário (.xlsx)"><svg class="ut-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 4v5h-5"/></svg><span class="ut-t">Inventário mestre (.xlsx)</span></button>
+        <button id="btn-cadastro" class="btn small ut-btn" type="button" hidden title="Renomear áreas e cadastrar novos extintores e hidrantes"><svg class="ut-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/><rect x="3" y="3" width="18" height="18" rx="3"/></svg><span class="ut-t">Áreas e equipamentos</span></button>
         <button id="btn-regras" class="btn small ut-btn" type="button" hidden title="Definir o que é obrigatório na inspeção"><svg class="ut-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg><span class="ut-t">Regras da inspeção</span></button>
         <button id="btn-backup" class="btn small ut-btn" type="button" hidden title="Trazer os dados do sistema antigo (arquivo .json)"><svg class="ut-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5"/><path d="M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg><span class="ut-t">Importar backup</span></button><input id="file-backup" type="file" accept=".json" hidden>
         <button id="btn-compart" class="btn small ut-btn" type="button" hidden aria-pressed="false" title="Neste aparelho, todos entram só com matrícula e PIN"><svg class="ut-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M11 18h2"/></svg><span class="ut-t">Aparelho compartilhado</span><span class="ut-sw" aria-hidden="true"></span></button>
@@ -1217,9 +1218,9 @@ function montar() {
       : { ...x, unidade: un, geral: geral || areaGeral[norm(x.area)] || (ehCod(x.geral) ? '' : x.geral) };
   });
   const novosE = NOVOS_N.filter(x => x.tipo === 'ext' && !BASE_EXT.some(b => String(b.tag).trim() === x.tag && norm(b.localizacao) === norm(x.localizacao))).map(x => ({ n: idNovoExt(x.tag), cod: x.cod || x.aba || '', geral: x.geral || '', area: x.area || '', local: x.local || '', localizacao: x.localizacao || '', tag: x.tag, tipo: x.tipoCap || '', fab: x.fab || '', recarga: x.recarga || '', teste: x.teste || '', unidade: x.unidade || (/^\d{3}\s*-/.test(x.geral || '') ? x.geral : ''), areaPl: x.areaPl || (/^\d{3}\s*[-\/]/.test(x.area || '') ? x.area : (/^\d{3}\s*[-\/]/.test(x.local || '') ? x.local : '')), _novo: x.grupo || '' }));
-  const novosH = NOVOS_N.filter(x => x.tipo === 'hid').map(x => ({ geral: x.geral || '', area: x.area || '', local: x.local || '', tag: x.tag, hidrante: '', abrigos: x.abrigos || '', qtdMang: x.qtdMang ?? '', tamanho: '', teste1: x.teste1 || '', teste2: x.teste2 || '', m1: '', m2: '', _novo: x.grupo || '' })).filter(x => !BASE_HID.some(b => chaveHid(b) === chaveHid(x)));
-  EXT = [...BASE_EXT, ...novosE].map(b => { const a = AJ.ext[String(b.n)]; const it = { ...b }; if (vale(a)) { ['recarga', 'teste', 'fab', 'tipo', 'unidade', 'areaPl', 'local', 'localizacao'].forEach(f => { if (a[f]) it[f] = a[f]; }); if (a.retirado) { it._retirado = a.retirado; it._retMotivo = a.retiradoMotivo || ''; } } return it; });
-  HID = [...BASE_HID, ...novosH].map((b, i) => { const it = { ...b, _idx: i, _key: chaveHid(b), _local0: b.local }; const a = AJ.hid[it._key]; if (vale(a)) { ['teste1', 'teste2', 'm1', 'm2', 'fab1', 'fab2', 'local'].forEach(f => { if (a[f]) it[f] = a[f]; }); if (a.retirado) { it._retirado = a.retirado; it._retMotivo = a.retiradoMotivo || ''; } } return it; });
+  const novosH = NOVOS_N.filter(x => x.tipo === 'hid').map(x => ({ geral: x.geral || '', area: x.area || '', local: x.local || '', tag: x.tag, hidrante: '', abrigos: x.abrigos || '', qtdMang: x.qtdMang ?? '', tamanho: '', teste1: x.teste1 || '', teste2: x.teste2 || '', m1: '', m2: '', setor: x.setor || '', _novo: x.grupo || '' })).filter(x => !BASE_HID.some(b => chaveHid(b) === chaveHid(x)));
+  EXT = [...BASE_EXT, ...novosE].map(b => { const a = AJ.ext[String(b.n)]; const it = { ...b }; if (vale(a)) { ['recarga', 'teste', 'fab', 'tipo', 'unidade', 'areaPl', 'local', 'localizacao', 'geral', 'area'].forEach(f => { if (a[f]) it[f] = a[f]; }); if (a.retirado) { it._retirado = a.retirado; it._retMotivo = a.retiradoMotivo || ''; } } return it; });
+  HID = [...BASE_HID, ...novosH].map((b, i) => { const it = { ...b, _idx: i, _key: chaveHid(b), _local0: b.local }; const a = AJ.hid[it._key]; if (vale(a)) { ['teste1', 'teste2', 'm1', 'm2', 'fab1', 'fab2', 'local', 'geral', 'area', 'setor'].forEach(f => { if (a[f]) it[f] = a[f]; }); if (a.retirado) { it._retirado = a.retirado; it._retMotivo = a.retiradoMotivo || ''; } } return it; });
   { const c = {}; EXT.forEach(i => { const t = String(i.tag).trim(); c[t] = (c[t] || 0) + 1; }); TAGS_REP = new Set(Object.keys(c).filter(t => c[t] > 1)); }
   EXT.forEach(it => { it._status = statusExt(it); it._grupo = SEED.gExt[it.n] || it._novo || ''; });
   HID.forEach(it => { [1, 2].forEach(k => { const st = statusData(vencMang(it['teste' + k])); if (st) it['m' + k] = st; }); it._status = statusHid(it); it._grupo = SEED.gHid[String(it.tag) + '|' + norm(it._local0 ?? it.local)] || it._novo || ''; });
@@ -1300,15 +1301,16 @@ const PERMISSOES = [
   { k: 'cadastrar', t: 'Cadastrar pessoas e criar/editar perfis', editor: true },
   { k: 'inventario', t: 'Atualizar o inventário (planilha mestre)', editor: true },
   { k: 'incluirEquip', t: 'Incluir novos extintores e hidrantes (pelas planilhas)' },
+  { k: 'editarCadastro', t: 'Cadastrar equipamentos e renomear áreas no próprio sistema' },
   { k: 'verRanking', t: 'Ver quem mais inspecionou (ranking por inspetor)' },
   { k: 'verRankingEquipe', t: 'Ver a equipe que mais inspecionou (ranking por equipe)' }
 ];
 /* permissões criadas depois: entram nos perfis-base já salvos no banco */
-const NOVAS_PERMS = { incluirEquip: ['supervisor', 'lider'], verRanking: ['supervisor'], verRankingEquipe: ['supervisor', 'lider'] };
+const NOVAS_PERMS = { editarCadastro: ['supervisor'], incluirEquip: ['supervisor', 'lider'], verRanking: ['supervisor'], verRankingEquipe: ['supervisor', 'lider'] };
 const TODAS_PERMS = PERMISSOES.map(p => p.k);
 const PERFIS_PADRAO = {
   admin: { nome: 'Administrador', perms: TODAS_PERMS, ordem: 0, fixo: true },
-  supervisor: { nome: 'Supervisor', perms: ['verIndicadores', 'inspecionar', 'importarCampo', 'verEquipe', 'atualizarTarefas', 'planejar', 'verCadastro', 'verTodasAreas', 'incluirEquip', 'verRanking', 'verRankingEquipe'], ordem: 1 },
+  supervisor: { nome: 'Supervisor', perms: ['verIndicadores', 'inspecionar', 'importarCampo', 'verEquipe', 'atualizarTarefas', 'planejar', 'verCadastro', 'verTodasAreas', 'incluirEquip', 'editarCadastro', 'verRanking', 'verRankingEquipe'], ordem: 1 },
   lider: { nome: 'BC Líder', perms: ['verIndicadores', 'inspecionar', 'importarCampo', 'verEquipe', 'atualizarTarefas', 'programar', 'incluirEquip', 'verRankingEquipe'], ordem: 2 },
   inspetor: { nome: 'BC Básico', perms: ['verIndicadores', 'inspecionar'], ordem: 3 },
   visualizador: { nome: 'Visualizador', perms: ['verIndicadores'], ordem: 99, padrao: true }
@@ -1364,6 +1366,7 @@ function aplicarPapel() {
   $('#btn-importar').hidden = !pode.inventario();
   if ($('#btn-backup')) $('#btn-backup').hidden = !(S.firebase && pode.administrar());
   if ($('#btn-regras')) $('#btn-regras').hidden = !pode.administrar();
+  if ($('#btn-cadastro')) $('#btn-cadastro').hidden = !pode.editarCadastro() || S.modo === 'local';
   if ($('#btn-compart')) { $('#btn-compart').hidden = S.modo !== 'nuvem' || !pode.administrar(); const lg = aparelhoCompartilhado(), bc = $('#btn-compart'); bc.classList.toggle('on', lg); bc.setAttribute('aria-pressed', lg); bc.querySelector('.ut-t').textContent = 'Aparelho compartilhado'; bc.title = lg ? 'Ligado: neste aparelho todos entram só com matrícula e PIN (clique para desligar)' : 'Desligado: clique para que neste aparelho todos entrem só com matrícula e PIN'; }
   $('#imp-bar').hidden = !pode.importarCampo();
   const somente = S.modo === 'nuvem' && pode.inspecionar() && EU.podeGravar === false;
@@ -1623,6 +1626,104 @@ let REGRAS = {}; // { todas: perguntas obrigatórias, ncObs: NC exige comentári
 function avisoRegras() {
   const t = [REGRAS.todas && 'todas as perguntas são obrigatórias', REGRAS.ncObs && 'NC exige comentário', 'NC exige foto'].filter(Boolean);
   return `<div class="rg-aviso"${t.length ? '' : ' hidden'}>★ ${esc(t.join(' · '))}</div>`;
+}
+/* ===== Áreas e equipamentos (supervisor e administrador) ===== */
+function abrirCadastroEquip(aba = 'areas') {
+  if (!pode.editarCadastro()) { toast('Só o supervisor ou o administrador podem fazer isso.'); return; }
+  const bg = modalBase(`<div class="section-title"><h2 style="font-size:18px;margin:0">Áreas e equipamentos</h2><button class="btn small" type="button" id="ce-x">Fechar</button></div>
+    <nav class="subtabs" id="ce-abas"><button type="button" data-a="areas">Renomear / mover área</button><button type="button" data-a="ext">Novo extintor</button><button type="button" data-a="hid">Novo hidrante</button></nav>
+    <div id="ce-corpo" style="display:flex;flex-direction:column;gap:12px"></div>`);
+  bg.querySelector('.modal').style.maxWidth = '900px';
+  const $m = q => bg.querySelector(q), corpo = $m('#ce-corpo');
+  $m('#ce-x').onclick = () => bg.remove();
+  const todos = () => [...TODOS_EXT.map(i => ({ t: 'ext', i })), ...TODOS_HID.map(i => ({ t: 'hid', i }))].filter(x => !x.i._retirado);
+  const dist = (l, f) => [...new Set(l.map(f).filter(Boolean))].sort((a, b) => String(a).localeCompare(String(b), 'pt-BR', { numeric: true }));
+  const dl = (id, l) => `<datalist id="${id}">${l.map(v => `<option value="${esc(v)}">`).join('')}</datalist>`;
+  const CAMPOS = { area: { nm: 'Área', f: x => x.i.area }, geral: { nm: 'Geral', f: x => x.i.geral }, local: { nm: 'Local', f: x => x.t === 'ext' ? x.i.local : x.i.setor } };
+  const campoAj = (t, c) => c === 'local' ? (t === 'ext' ? 'local' : 'setor') : c;
+  function abaAreas() {
+    corpo.innerHTML = `<p class="muted" style="margin:0">Escolha o nome atual, digite o novo e marque os equipamentos que vão para ele. Com todos marcados, a área é renomeada; com só alguns, eles são movidos (ex.: separar "Fábrica de Anodo I" em FAC I, FAV I e OCH I). Vale para toda a equipe e fica no histórico de cada equipamento.</p>
+      <div class="form-row"><div class="field"><label for="ce-campo">O que mudar</label><select id="ce-campo"><option value="area">Área</option><option value="geral">Geral</option><option value="local">Local</option></select></div>
+        <div class="field"><label for="ce-de">Nome atual</label><select id="ce-de"></select></div>
+        <div class="field"><label for="ce-para">Novo nome</label><input id="ce-para" type="text" list="ce-nomes" placeholder="Digite ou escolha um existente"><datalist id="ce-nomes"></datalist></div></div>
+      <div class="section-title" style="margin:0"><strong id="ce-cont" style="font-size:14px"></strong><div class="cr-acoes"><button class="btn small" type="button" id="ce-todos">Marcar todos</button><button class="btn small" type="button" id="ce-nenhum">Desmarcar todos</button></div></div>
+      <div id="ce-lista" style="max-height:42vh;overflow:auto;border:1px solid var(--border);border-radius:10px;padding:6px 10px"></div>
+      <div class="form-actions"><span class="muted" id="ce-aviso" role="status"></span><button class="btn primary" type="button" id="ce-ok">Aplicar</button></div>`;
+    const sC = $m('#ce-campo'), sD = $m('#ce-de');
+    const carregar = () => {
+      const c = CAMPOS[sC.value], T = todos(), cnt = {}; T.forEach(x => { const v = c.f(x); if (v) cnt[v] = (cnt[v] || 0) + 1; });
+      const v0 = sD.value; sD.innerHTML = Object.keys(cnt).sort((a, b) => a.localeCompare(b, 'pt-BR', { numeric: true })).map(v => `<option value="${esc(v)}">${esc(v)} (${nBR(cnt[v])})</option>`).join(''); if (cnt[v0]) sD.value = v0;
+      $m('#ce-nomes').innerHTML = Object.keys(cnt).map(v => `<option value="${esc(v)}">`).join(''); lista();
+    };
+    const lista = () => {
+      const c = CAMPOS[sC.value], L = todos().filter(x => c.f(x) === sD.value).sort((a, b) => (a.t + (a.t === 'ext' ? a.i.local : a.i.setor || '')).localeCompare(b.t + (b.t === 'ext' ? b.i.local : b.i.setor || ''), 'pt-BR') || String(a.i.tag).localeCompare(String(b.i.tag), 'pt-BR', { numeric: true }));
+      $m('#ce-lista').innerHTML = L.map((x, k) => `<label class="pm-chk" style="display:flex;gap:8px;align-items:flex-start;padding:4px 0;text-transform:none;letter-spacing:0;font-size:13.5px;color:var(--text)"><input type="checkbox" data-k="${k}" checked><span><strong>${x.t === 'ext' ? 'Extintor ' + esc(rotuloExt(x.i)) : 'Hidrante TAG ' + esc(x.i.tag)}</strong> · ${esc(x.t === 'ext' ? [x.i.local, x.i.localizacao].filter(Boolean).join(' · ') : [x.i.setor, x.i.local].filter(Boolean).join(' · '))}</span></label>`).join('') || '<p class="muted">Nenhum equipamento.</p>';
+      $m('#ce-lista').querySelectorAll('input').forEach(i => i.onchange = conta); $m('#ce-lista')._L = L; conta();
+    };
+    const conta = () => { const n = $m('#ce-lista').querySelectorAll('input:checked').length, t = $m('#ce-lista').querySelectorAll('input').length; $m('#ce-cont').textContent = `${nBR(n)} de ${nBR(t)} equipamento(s) marcados`; };
+    sC.onchange = carregar; sD.onchange = lista;
+    $m('#ce-todos').onclick = () => { $m('#ce-lista').querySelectorAll('input').forEach(i => i.checked = true); conta(); };
+    $m('#ce-nenhum').onclick = () => { $m('#ce-lista').querySelectorAll('input').forEach(i => i.checked = false); conta(); };
+    $m('#ce-ok').onclick = async () => {
+      const para = $m('#ce-para').value.trim(), de = sD.value, campo = sC.value, av = $m('#ce-aviso');
+      const sel = [...$m('#ce-lista').querySelectorAll('input:checked')].map(i => $m('#ce-lista')._L[+i.dataset.k]);
+      if (!para) { av.textContent = 'Digite o novo nome.'; return; } if (para === de) { av.textContent = 'O novo nome é igual ao atual.'; return; } if (!sel.length) { av.textContent = 'Marque pelo menos um equipamento.'; return; }
+      const b = $m('#ce-ok'); b.disabled = true; let n = 0; const tudo = sel.length === $m('#ce-lista').querySelectorAll('input').length;
+      const motivo = tudo ? `${CAMPOS[campo].nm} renomeada` : `Mudança de ${CAMPOS[campo].nm.toLowerCase()}`, obs = `${de} → ${para}`;
+      try {
+        for (let k = 0; k < sel.length; k += 8) {
+          await Promise.all(sel.slice(k, k + 8).map(({ t, i }) => { const f = campoAj(t, campo); return gravarAlteracao(t, t === 'ext' ? String(i.n) : i._key, i, { [f]: para }, motivo, obs); }));
+          n = Math.min(sel.length, k + 8); av.textContent = `Gravando… ${nBR(n)} de ${nBR(sel.length)}`;
+        }
+        toast(`${nBR(sel.length)} equipamento(s) agora em "${para}".`); av.textContent = ''; b.disabled = false; $m('#ce-para').value = ''; setTimeout(carregar, 600);
+      } catch (e) { b.disabled = false; av.textContent = 'Não foi possível gravar: ' + (e.message || e); }
+    };
+    carregar();
+  }
+  function abaNovo(t) {
+    const L = t === 'ext' ? TODOS_EXT : TODOS_HID, grupos = dist([...TODOS_EXT, ...TODOS_HID], i => i._grupo);
+    corpo.innerHTML = t === 'ext' ? `<p class="muted" style="margin:0">O Nº pode se repetir em salas/locais diferentes, mas não no mesmo local.</p>
+      <div class="form-row"><div class="field"><label for="ne-tag">Nº do extintor *</label><input id="ne-tag" type="text" placeholder="Ex.: 212/39"></div>
+        <div class="field"><label for="ne-tipo">Tipo / capacidade *</label><input id="ne-tipo" type="text" list="ne-tipos" placeholder="Ex.: PQS 04KG">${dl('ne-tipos', dist(L, i => i.tipo))}</div>
+        <div class="field"><label for="ne-fab">Nº de fabricação</label><input id="ne-fab" type="text"></div></div>
+      <div class="form-row"><div class="field"><label for="ne-geral">Geral</label><input id="ne-geral" type="text" list="ne-gerais">${dl('ne-gerais', dist(L, i => i.geral))}</div>
+        <div class="field"><label for="ne-area">Área</label><input id="ne-area" type="text" list="ne-areas">${dl('ne-areas', dist(L, i => i.area))}</div>
+        <div class="field"><label for="ne-local">Local *</label><input id="ne-local" type="text" list="ne-locais">${dl('ne-locais', dist(L, i => i.local))}</div></div>
+      <div class="form-row"><div class="field"><label for="ne-lz">Localização (onde fica) *</label><input id="ne-lz" type="text"></div>
+        <div class="field"><label for="ne-cod">Cód. planilha</label><input id="ne-cod" type="text" placeholder="Ex.: 212/01"></div>
+        <div class="field"><label for="ne-grupo">Grupo</label><select id="ne-grupo"><option value="">—</option>${grupos.map(g => `<option>${esc(g)}</option>`).join('')}</select></div></div>
+      <div class="form-row"><div class="field"><label for="ne-rec">Última recarga</label><input id="ne-rec" type="date"></div><div class="field"><label for="ne-tes">Último teste hidrostático</label><input id="ne-tes" type="date"></div></div>
+      <div class="form-actions"><span class="muted" id="ne-aviso" role="status"></span><button class="btn primary" type="button" id="ne-ok">Cadastrar extintor</button></div>`
+    : `<p class="muted" style="margin:0">A TAG pode se repetir em locais diferentes, mas não na mesma localização.</p>
+      <div class="form-row"><div class="field"><label for="ne-tag">TAG *</label><input id="ne-tag" type="text" placeholder="Ex.: 5"></div>
+        <div class="field"><label for="ne-qtd">Quantidade de mangueiras</label><input id="ne-qtd" type="number" min="0" max="4" value="2"></div>
+        <div class="field"><label for="ne-grupo">Grupo</label><select id="ne-grupo"><option value="">—</option>${grupos.map(g => `<option>${esc(g)}</option>`).join('')}</select></div></div>
+      <div class="form-row"><div class="field"><label for="ne-geral">Geral</label><input id="ne-geral" type="text" list="ne-gerais">${dl('ne-gerais', dist(L, i => i.geral))}</div>
+        <div class="field"><label for="ne-area">Área *</label><input id="ne-area" type="text" list="ne-areas">${dl('ne-areas', dist(L, i => i.area))}</div>
+        <div class="field"><label for="ne-setor">Local</label><input id="ne-setor" type="text" list="ne-setores">${dl('ne-setores', dist(L, i => i.setor))}</div></div>
+      <div class="form-row"><div class="field"><label for="ne-lz">Localização (onde fica) *</label><input id="ne-lz" type="text"></div>
+        <div class="field"><label for="ne-t1">Teste mangueira 1</label><input id="ne-t1" type="date"></div><div class="field"><label for="ne-t2">Teste mangueira 2</label><input id="ne-t2" type="date"></div></div>
+      <div class="form-actions"><span class="muted" id="ne-aviso" role="status"></span><button class="btn primary" type="button" id="ne-ok">Cadastrar hidrante</button></div>`;
+    $m('#ne-ok').onclick = async () => {
+      const v = id => ($m(id)?.value || '').trim(), av = $m('#ne-aviso');
+      const d = t === 'ext'
+        ? { tipo: 'ext', tag: v('#ne-tag'), tipoCap: v('#ne-tipo'), fab: v('#ne-fab'), geral: v('#ne-geral'), area: v('#ne-area'), local: v('#ne-local'), localizacao: v('#ne-lz'), cod: v('#ne-cod'), grupo: v('#ne-grupo'), recarga: v('#ne-rec'), teste: v('#ne-tes') }
+        : { tipo: 'hid', tag: v('#ne-tag'), qtdMang: +v('#ne-qtd') || 0, grupo: v('#ne-grupo'), geral: v('#ne-geral'), area: v('#ne-area'), setor: v('#ne-setor'), local: v('#ne-lz'), teste1: v('#ne-t1'), teste2: v('#ne-t2') };
+      const falta = t === 'ext' ? [!d.tag && 'Nº', !d.tipoCap && 'tipo', !d.local && 'local', !d.localizacao && 'localização'] : [!d.tag && 'TAG', !d.area && 'área', !d.local && 'localização'];
+      if (falta.filter(Boolean).length) { av.textContent = 'Preencha: ' + falta.filter(Boolean).join(', ') + '.'; return; }
+      const id = t === 'ext' ? 'e_' + idNovoExt(d.tag) + '_' + hashKey(norm(d.localizacao)) : 'h_' + hashKey(d.tag + '|' + norm(d.local));
+      if (t === 'ext' && TODOS_EXT.some(i => String(i.n) === idNovoExt(d.tag))) { av.textContent = `Já existe um extintor ${d.tag} cadastrado agora pelo sistema. Use outro Nº ou altere o existente.`; return; }
+      const b = $m('#ne-ok'); b.disabled = true;
+      try {
+        const ok = await S.salvarNovo(id, { ...d, origem: 'Cadastro no sistema', em: new Date().toISOString(), por: meuId(), nome: EU.nome });
+        if (ok === false) { av.textContent = (NOVOS_RECUSADOS.splice(0)[0] || 'Já existe') + ' — não cadastrado.'; b.disabled = false; return; }
+        toast(`${t === 'ext' ? 'Extintor ' + d.tag : 'Hidrante TAG ' + d.tag} cadastrado para toda a equipe.`); abaNovo(t);
+      } catch (e) { b.disabled = false; av.textContent = e.message || 'Não foi possível cadastrar.'; }
+    };
+  }
+  const ir = a => { $m('#ce-abas').querySelectorAll('button').forEach(b => b.classList.toggle('ativo', b.dataset.a === a)); a === 'areas' ? abaAreas() : abaNovo(a); };
+  $m('#ce-abas').querySelectorAll('button').forEach(b => b.onclick = () => ir(b.dataset.a));
+  ir(aba);
 }
 function abrirRegras() {
   const bg = modalBase(`<h2 style="font-size:18px">Regras da inspeção</h2>
@@ -1931,7 +2032,7 @@ function formHid(el, it) {
 
 /* ---------- alterar dados do equipamento (troca de extintor/mangueira) ---------- */
 const MOTIVOS_ALT = ['Mudança de local', 'Substituição do extintor', 'Substituição da mangueira', 'Recarga', 'Teste hidrostático', 'Correção de cadastro', 'Retirado da área', 'Baixado / descartado', 'Outro'];
-const ROT_ALT = { local: 'Local', localizacao: 'Localização', unidade: 'Unidade', areaPl: 'Área da planilha', fab: 'Nº de fabricação', tipo: 'Tipo / capacidade', recarga: 'Última recarga', teste: 'Último teste', fab1: 'Nº fabricação mangueira 1', teste1: 'Teste mangueira 1', fab2: 'Nº fabricação mangueira 2', teste2: 'Teste mangueira 2' };
+const ROT_ALT = { geral: 'Geral', area: 'Área', setor: 'Local', local: 'Local', localizacao: 'Localização', unidade: 'Unidade', areaPl: 'Área da planilha', fab: 'Nº de fabricação', tipo: 'Tipo / capacidade', recarga: 'Última recarga', teste: 'Último teste', fab1: 'Nº fabricação mangueira 1', teste1: 'Teste mangueira 1', fab2: 'Nº fabricação mangueira 2', teste2: 'Teste mangueira 2' };
 function altHtml(a) {
   const h = a?.historico || []; if (!h.length) return '';
   return `<hr class="divider"><div class="check-group"><h3>Alterações de cadastro</h3><div class="alt-list">${h.slice().reverse().map(x => `<div><strong>${esc(quando(x.em))}</strong> · ${esc(x.nome || '')} · ${esc(x.motivo || '')}<br>${Object.keys(x.para || {}).map(k => `${esc(ROT_ALT[k] || k)}: ${esc(/recarga|teste/.test(k) ? fmt(x.de?.[k]) : (x.de?.[k] || '—'))} → <strong>${esc(/recarga|teste/.test(k) ? fmt(x.para[k]) : x.para[k])}</strong>`).join(' · ')}${x.obs ? '<br><span class="muted">' + esc(x.obs) + '</span>' : ''}</div>`).join('')}</div></div>`;
@@ -2504,6 +2605,7 @@ function sair(msg) {
   aplicarPapel(); mostrarLogin(msg || 'Você saiu. Entre novamente quando quiser.');
 }
 document.getElementById('btn-regras').addEventListener('click', abrirRegras);
+document.getElementById('btn-cadastro').addEventListener('click', () => abrirCadastroEquip());
 document.getElementById('btn-sair').addEventListener('click', () => { menuMovel(false); sair(); });
 function menuMovel(abrir) {
   document.body.classList.toggle('menu-aberto', abrir);
