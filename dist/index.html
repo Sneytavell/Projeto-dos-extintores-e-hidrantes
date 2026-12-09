@@ -4170,10 +4170,14 @@ function renderAcomp() {
   // barras por pessoa e por área
   const barras = (el, rows, onClick) => { const mx = Math.max(1, ...rows.map(r => r.v)); el.innerHTML = rows.length ? rows.map(r => `<button type="button" class="ac-bar${r.on ? ' on' : ''}" data-k="${esc(r.k)}"><span class="nm">${esc(r.k)}</span><span class="tr"><span class="fl" style="width:${r.tot ? Math.min(100, r.v / r.tot * 100) : r.v / mx * 100}%"></span></span><span class="vl">${nBR(r.v)}${r.tot ? '<small> / ' + nBR(r.tot) + '</small>' : ''}</span></button>`).join('') : '<div class="bi-empty">Sem dados no período.</div>'; el.querySelectorAll('[data-k]').forEach(b => b.onclick = () => onClick(b.dataset.k)); };
   const cont = (arr, f) => { const o = {}; arr.forEach(x => { const k = f(x); if (k) o[k] = (o[k] || 0) + 1; }); return o; };
-  const quem = vRP ? (AC.quem || 'pessoa') : 'equipe';
-  $('#ac-quem-tab').hidden = !vRP; $('#ac-quem-tab').querySelectorAll('button').forEach(b => { b.classList.toggle('ativo', b.dataset.q === quem); b.onclick = () => { AC.quem = b.dataset.q; renderAcomp(); }; });
-  $('#ac-quem-nota').textContent = quem === 'pessoa' ? 'Inspeções por inspetor no período (toque para filtrar).' : 'Inspeções por equipe no período.';
+  /* líder: ranking por inspetor só com os membros da equipe dele */
+  const eqMinha = !vRP && SESSAO?.pessoaId ? (PESSOAS[SESSAO.pessoaId]?.equipe || '') : '';
+  const quem = vRP || eqMinha ? (AC.quem || 'pessoa') : 'equipe';
+  $('#ac-quem-tab').hidden = !vRP && !eqMinha;
+  { const bP = $('#ac-quem-tab').querySelector('[data-q="pessoa"]'); bP.textContent = vRP ? 'Por inspetor' : 'Minha equipe'; } $('#ac-quem-tab').querySelectorAll('button').forEach(b => { b.classList.toggle('ativo', b.dataset.q === quem); b.onclick = () => { AC.quem = b.dataset.q; renderAcomp(); }; });
+  $('#ac-quem-nota').textContent = quem === 'pessoa' ? (vRP ? 'Inspeções por inspetor no período (toque para filtrar).' : `Inspeções dos membros da equipe ${eqMinha} no período.`) : 'Inspeções por equipe no período.';
   if (!vRE) $('#ac-pessoas').innerHTML = '';
+  else if (quem === 'pessoa' && !vRP) { const pP = cont(L.filter(l => l.equipe === eqMinha), l => l.inspetor); const ln = Object.entries(pP).sort((a, b) => b[1] - a[1]); if (ln.length) barras($('#ac-pessoas'), ln.map(([k, v]) => ({ k, v, on: false })), () => {}); else $('#ac-pessoas').innerHTML = '<p class="muted">Nenhuma inspeção da sua equipe no período.</p>'; }
   else if (quem === 'pessoa') { const pP = cont(L, l => l.inspetor); barras($('#ac-pessoas'), Object.entries(pP).sort((a, b) => b[1] - a[1]).map(([k, v]) => ({ k, v, on: sI.value === k })), k => { sI.value = sI.value === k ? '' : k; renderAcomp(); }); }
   else { const pE = cont(L, l => l.equipe || 'Sem equipe'); barras($('#ac-pessoas'), Object.entries(pE).sort((a, b) => b[1] - a[1]).map(([k, v]) => ({ k, v, on: false })), () => {}); }
   const onde = AC.onde || 'local', chO = { local: x => x.local, area: x => x.area, areaPl: x => x.areaPl }[onde];
