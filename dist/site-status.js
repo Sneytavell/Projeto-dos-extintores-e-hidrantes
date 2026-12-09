@@ -9,6 +9,8 @@ window.SITE_FORA_DO_AR = false;
 // sem data para voltar. Só é liberado pelo Claude, a pedido do administrador no chat.
 // Deixe '' para não ter nada programado.
 window.SITE_FORA_DO_AR_DESDE = '2026-12-10T08:30:00-03:00';
+// true = bloqueio total: nem o link com ?adm entra (nem quem já entrou como administrador neste aparelho).
+window.SITE_BLOQUEIO_TOTAL = true;
 
 (function () {
   var t = Date.parse(window.SITE_FORA_DO_AR_DESDE || '');
