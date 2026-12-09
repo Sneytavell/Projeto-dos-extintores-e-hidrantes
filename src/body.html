@@ -552,13 +552,11 @@ body.foco:not(.foco-filtros) .finder > .field:has(#f-grupo),body.foco:not(.foco-
       </div>
       <div class="panel bi-card">
         <div class="section-title"><h2 class="bi-h">Não conformidades</h2><div class="cr-acoes"><span class="muted" id="ac-nc-cont" style="font-size:13px"></span><button class="btn small" type="button" id="ac-nc-csv">Copiar CSV</button></div></div>
-        <p class="bi-note">Cada item marcado como NC no período, com comentário e fotos. Toque num tipo abaixo para filtrar, ou num cartão para ver a inspeção completa.</p>
-        <nav class="nc-chips" id="ac-nc-chips"></nav>
+        <p class="bi-note">Cada item marcado como NC no período, com comentário e fotos. Escolha o item não conforme na lista para filtrar, ou toque num cartão para ver a inspeção completa.</p>
         <div class="toolbar" style="margin:0">
           <div class="field"><label for="ac-nc-item">Item não conforme</label><select id="ac-nc-item"></select></div>
           <div class="field"><label for="ac-nc-local">Local</label><select id="ac-nc-local"></select></div>
           <div class="field"><label for="ac-nc-eq">Equipamento</label><select id="ac-nc-eq"><option value="">Todos</option><option value="ext">Extintores</option><option value="hid">Hidrantes</option></select></div>
-          <div class="field"><label for="ac-nc-foto">Foto</label><select id="ac-nc-foto"><option value="">Com e sem foto</option><option value="com">Só com foto</option><option value="sem">Só sem foto</option></select></div>
           <div class="field wide"><label for="ac-nc-q">Buscar no comentário</label><input id="ac-nc-q" type="text" placeholder="Ex.: lacre, suporte, apagada…"></div>
           <div class="field"><label for="ac-nc-ver">Ver como</label><select id="ac-nc-ver"><option value="grupo">Agrupado por item</option><option value="cards">Cartões</option><option value="lista">Lista</option></select></div>
         </div>
@@ -3918,16 +3916,14 @@ function renderAcomp() {
   const ncItens = []; L.forEach((l, i) => Object.entries(l.reg.respostas || {}).forEach(([k, v]) => { if (v === 'NC') ncItens.push({ l, i, k, d: l.reg.ncDet?.[k] || null }); }));
   $('#ac-nc-cont').textContent = ncItens.length ? `${nBR(ncItens.length)} item(ns) NC em ${nBR(new Set(ncItens.map(x => x.i)).size)} inspeção(ões) · ${nBR(ncItens.filter(x => x.d?.fotos?.length).length)} com foto` : '';
   /* filtros próprios das não conformidades */
-  const sNI = $('#ac-nc-item'), sNL = $('#ac-nc-local'), ncEq = $('#ac-nc-eq').value, ncFo = $('#ac-nc-foto').value, ncQ = norm($('#ac-nc-q').value), ver = $('#ac-nc-ver').value || 'grupo';
+  const sNI = $('#ac-nc-item'), sNL = $('#ac-nc-local'), ncEq = $('#ac-nc-eq').value, ncQ = norm($('#ac-nc-q').value), ver = $('#ac-nc-ver').value || 'grupo';
   ncItens.forEach(x => { x.rot = rotuloItem(x.k); x.lc = x.l.local || x.l.area || '—'; });
-  const nc0 = ncItens.filter(x => (!ncEq || x.l.t === ncEq) && (!ncFo || (ncFo === 'com' ? x.d?.fotos?.length : !x.d?.fotos?.length)) && (!ncQ || norm([x.d?.obs, x.l.reg.nc, x.l.item, x.lc].join(' ')).includes(ncQ)));
+  const nc0 = ncItens.filter(x => (!ncEq || x.l.t === ncEq) && (!ncQ || norm([x.d?.obs, x.l.reg.nc, x.l.item, x.lc].join(' ')).includes(ncQ)));
   const contar = (arr, f) => { const o = {}; arr.forEach(x => { const k = f(x); o[k] = (o[k] || 0) + 1; }); return Object.entries(o).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'pt-BR')); };
   const cI = contar(nc0.filter(x => !sNL.value || x.lc === sNL.value), x => x.rot), cL = contar(nc0.filter(x => !sNI.value || x.rot === sNI.value), x => x.lc);
   const vI = sNI.value, vL = sNL.value;
   sNI.innerHTML = `<option value="">Todos (${nBR(cI.reduce((s, x) => s + x[1], 0))})</option>` + cI.map(([k, n]) => `<option value="${esc(k)}">${esc(k)} (${nBR(n)})</option>`).join(''); sNI.value = cI.some(x => x[0] === vI) ? vI : '';
   sNL.innerHTML = `<option value="">Todos</option>` + cL.map(([k, n]) => `<option value="${esc(k)}">${esc(k)} (${nBR(n)})</option>`).join(''); sNL.value = cL.some(x => x[0] === vL) ? vL : '';
-  $('#ac-nc-chips').innerHTML = cI.slice(0, 10).map(([k, n]) => `<button type="button" data-it="${esc(k)}" class="${sNI.value === k ? 'ativo' : ''}">${esc(k)}<b>${nBR(n)}</b></button>`).join('');
-  $('#ac-nc-chips').querySelectorAll('button').forEach(b => b.onclick = () => { sNI.value = sNI.value === b.dataset.it ? '' : b.dataset.it; renderAcomp(); });
   const ncSel = nc0.filter(x => (!sNI.value || x.rot === sNI.value) && (!sNL.value || x.lc === sNL.value));
   AC.ncSel = ncSel;
   if (ncSel.length !== ncItens.length) $('#ac-nc-cont').textContent = `${nBR(ncSel.length)} de ${nBR(ncItens.length)} item(ns) NC no filtro`;
@@ -4211,7 +4207,7 @@ $('#iv-csv').onclick = () => copiar([['Item', 'Equipamento', 'Tipo', 'Nº fabric
 $('#ac-ant').onclick = () => { AC.ym = ymSoma(AC.ym || ymAtual(), -1); AC.dia = ''; renderAcomp(); };
 $('#ac-prox').onclick = () => { AC.ym = ymSoma(AC.ym || ymAtual(), 1); if (AC.ym > ymAtual()) AC.ym = ymAtual(); AC.dia = ''; renderAcomp(); };
 $('#ac-per').querySelectorAll('button').forEach(b => b.onclick = () => { AC.per = b.dataset.p; AC.dia = ''; renderAcomp(); });
-['#ac-nc-item', '#ac-nc-local', '#ac-nc-eq', '#ac-nc-foto', '#ac-nc-ver'].forEach(id => $(id).onchange = () => renderAcomp());
+['#ac-nc-item', '#ac-nc-local', '#ac-nc-eq', '#ac-nc-ver'].forEach(id => $(id).onchange = () => renderAcomp());
 $('#ac-nc-q').oninput = () => renderAcomp();
 $('#ac-nc-csv').onclick = () => { const L = AC.ncSel || []; copiar([['Data', 'Equipamento', 'Item NC', 'Comentário', 'Local', 'Geral', 'Área', 'Inspetor', 'Fotos'], ...L.map(x => [fmt(x.l.data), x.l.item, x.rot, x.d?.obs || x.l.reg.nc || '', x.lc, x.l.geral, x.l.area, x.l.inspetor, (x.d?.fotos || []).length])].map(r => r.map(csvCell).join(';')).join('\n')); };
 ['#ac-feed', '#ac-tb', '#ac-ncgrid'].forEach(sel => { $(sel).addEventListener('click', e => { if (e.target.closest('.ac-lk')) return; const row = e.target.closest('[data-ac]'); if (row) abrirDetalheInsp((AC.ultimas || [])[+row.dataset.ac]); }); $(sel).addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('[data-ac]')) abrirDetalheInsp((AC.ultimas || [])[+e.target.dataset.ac]); }); });
